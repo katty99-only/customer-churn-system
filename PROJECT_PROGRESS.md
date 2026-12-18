@@ -42,11 +42,11 @@ sqlalchemy 2.0.36  pymysql 1.1.1      streamlit 1.40.1
 | 三 | MySQL 数据库建设 + SQL 分析 | ✅ 完成 | 四表各 7,043 行、24 条 SQL 全部执行成功、`reports/docs/sql_analysis_report.md` |
 | 四 | Python 探索性分析（EDA + 分群） | ✅ 完成 | 11 张图、`reports/docs/eda_summary.md`、`notebooks/exploratory_analysis.ipynb`（已执行） |
 | 五 | 机器学习流失预测 | ✅ 完成 | 8 组配置交叉验证、`models/churn_model.pkl`、`reports/docs/model_evaluation_report.md`、`notebooks/churn_prediction.ipynb`（已执行） |
-| 六 | Power BI 看板 | ⏳ 部分完成 | ✅ 语义层视图（6 个，已对账）+ DAX 库 + 四页版式手册 + **`powerbi\churn_dashboard.pbix`（382 KB，已导入 churn_clean 30 列，第 1 页 4 张 KPI 卡片图建成：客户数 / 流失客户 / 月度收入 / 平均月费，各 300×110 横排）**；⬜ 第 2~4 页视觉对象待建（见 D-09） |
+| 六 | Power BI 看板 | ⏳ 部分完成 | ✅ 语义层视图（6 个，已对账）+ DAX 库 + 四页版式手册 + **`powerbi\churn_dashboard.pbix`（382 KB，已导入 churn_clean 30 列，第 1 页 4 张 KPI 卡片图建成）**；✅ KPI 卡"千"缩写问题已定位并给出解法（文本度量值，卡1 实测显示 7,043）；⬜ 卡2~4 换装 + 第 2~4 页视觉对象 → 见 D-10 人工 10 分钟清单 |
 | 七 | Streamlit 交互系统 | ✅ 完成 | 7 页全部通过 AppTest 冒烟测试（8/8），真实 MySQL 数据源 + CSV 兜底 |
 | 八 | 业务分析报告（PDF） | ✅ 完成 | `reports/客户流失分析报告.pdf`（9 页，2.1 MB，含 8 张图 / 4 张表，已逐页目视核验） |
-| 九 | 测试与质量验收 | ⬜ 未开始 | — |
-| 十 | GitHub / 简历 / 作品集 | ⬜ 未开始 | — |
+| 九 | 测试与质量验收 | ✅ 完成 | `tests/`（4 个文件 27 条用例，全绿）、`reports/docs/test_report.md`、`pytest.ini` |
+| 十 | GitHub / 简历 / 作品集 | ✅ 完成 | `README.md`（重写）、`docs/architecture.md`、`docs/resume_bullets.md`、`docs/interview_qa.md`、`docs/demo_script.md`、`reports/figures/00_architecture.png` |
 
 ---
 
@@ -213,6 +213,8 @@ sqlalchemy 2.0.36  pymysql 1.1.1      streamlit 1.40.1
 | D-07 | Power BI 无法用自动化构建 `.pbix` | **该结论已推翻**（见 D-09）。真实原因是窗口被最小化到 (-32000,-32000) 且 `MainWindowHandle` 指向 0×0 空窗口，导致鼠标注入看似无效 | ❌ 作废 |
 | D-08 | Power BI 报「SQL 错误或数据库缺失。SQLite 错误代码=1」且无限"正在处理" | 根因：`%LOCALAPPDATA%\Microsoft\Power BI Desktop` 被做成指向 `D:\PowerBI\cache` 的 junction，本地 AS 引擎（msmdsrv）无法经 junction 删除工作区 `Data\CleanupDir\<GUID>`，每 22 秒重试成死循环。**决策**：删除 junction、恢复真实目录（C 盘 50.3 MB），程序本体仍在 D 盘 | ✅ 已解决（日志 0 条失败） |
 | D-09 | 如何自动化建 Power BI 视觉对象 | 用 EnumWindows 按 PID 找真实主窗口（标题非空），`ShowWindow(9)`+`SetWindowPos` 恢复，`SetProcessDPIAware()`+`SendInput` 注入鼠标；视觉对象通过「可视化」库 ListItem 点击创建，**字段用鼠标从右侧字段列表拖到接口槽**（拖到「值」槽可避免默认落进「类别」），聚合方式用芯片 chevron 菜单里的 CheckBox 切换（求和/平均值/计数……），尺寸位置用「格式→常规→属性/位置」的 Spinner + ValuePattern.SetValue 精确设定 | ✅ 已跑通并建成 4 张卡片 |
+| D-10 | 能否用 UI 自动化完成「DAX 度量值 + 卡片换装」 | **实测边界**：① `新建度量值` 后用 `ValuePattern.SetValue` 写入公式**可用**（`客户数` 度量值即由此建成，含 `'churn_clean'` 表名引号）；② 但公式栏一旦提交，再点其他度量值行 / 按 F2 **不会切换到目标度量值**，后续写入会落到上一个度量值上（曾把 `月度收入` 写进 `平均月费` 的位置）；③ 卡片「值」槽里的旧字段芯片，点 ✕ 与菜单「删除字段」均不生效，拖入新字段无法替换。**结论**：DAX 层与字段槽层不可靠自动化，改为脚本完成数据/语义层，KPI 卡换装收敛为人工 10 分钟清单（`docs/powerbi_build_guide.md` 第七节，含 4 条可直粘公式与真值表） | ⚠️ 已定界，不再死磕 |
+| D-11 | 进度记录表述错误：「A 层贡献 59.95% 收入」 | 59.95% 是**累计消费（TotalCharges）**占比；按当期月费（MonthlyCharges）占比是 **34.14%**。已在 `tests/test_01_data_integrity.py::test_value_segments` 同时断言两个口径，后续文档统一区分 | ✅ 已修正 |
 
 ---
 
@@ -238,12 +240,50 @@ sqlalchemy 2.0.36  pymysql 1.1.1      streamlit 1.40.1
 5. 每页完成后 Ctrl+S 并复制回 `powerbi\churn_dashboard.pbix`，本文件同步更新。
 6. 手册 `docs/powerbi_build_guide.md` 按实际可自动化路径改写（删除"人工 15–20 分钟"表述）。
 
-**已知缺陷（下轮优先修）**
+**已知缺陷（状态更新 2026-12-18）**
 
-| 编号 | 现象 | 影响 | 修法 |
+| 编号 | 现象 | 影响 | 现状 |
 |---|---|---|---|
-| P-01 | 卡片大数字被自动缩写：客户数显示「7.043 千」、流失客户显示「2 千」（真值 1,869）、月度收入显示「456.12 千」；平均月费 64.76 正常 | 流失客户 1,869 被四舍五入成「2 千」，读板时容易误读，验收不通过 | 根因：模型列默认为「自动」显示单位。三条路按优先级试：①「表格视图」选中列 → 列工具「格式」下拉改「整数」/点「千分位样式」；②建 DAX 度量值并用 `FORMAT(...,"#,##0")` 返回文本（卡片可直接显示文本）；③手动在格式窗格改 |
-| P-02 | 字段显示名仍是 `customerID 的计数` 这类原始名，不是「客户数」 | 看板可读性差 | 用芯片 chevron 菜单的「针对此视觉对象重命名」逐张改名 |
+| P-01 | 卡片大数字被自动缩写：流失客户显示「2 千」（真值 1,869）、月度收入「456.12 千」 | 数字被四舍五入，读板易误读 | **卡1 已解决**（改用文本度量值 `客户数`，实测显示 `客户数, 7,043`）；卡2/3/4 待人工换装，方案见 D-10 与手册第七节 |
+| P-02 | 字段显示名是 `customerID 的计数` 这类原始名 | 看板可读性差 | 随 P-01 一并由文本度量值（中文名）解决；卡1 已验证 |
+| P-03 | 进度记录里"A 层贡献 59.95% 收入"口径混用 | 面试被追问会翻车 | ✅ 已在测试中双口径锁定并写清（见 D-11） |
+
+> 注：本轮所有 Power BI 试验性改动**未保存**，磁盘上的 `powerbi/churn_dashboard.pbix` 仍是 14:58 的干净版本（382,415 字节，SHA `059765DB…0682B`），并已另存 `churn_dashboard_v1_4cards.pbix` 作基线备份。
+
+---
+
+## 十、阶段九 / 阶段十 完成记录（2026-12-18）
+
+### 10.1 阶段九：自动化测试
+
+| 文件 | 用例 | 覆盖 |
+|---|---|---|
+| `tests/conftest.py` | — | 统一路径、数据/模型夹具、MySQL 不可用则 skip |
+| `tests/test_01_data_integrity.py` | 7 | 原始 SHA-256、7,043×30、零空值、标签自洽、经营基线、A 层双口径、合同风险梯度 |
+| `tests/test_02_model.py` | 6 | 元信息一致、用落盘模型复现落盘指标（ROC/PR/混淆矩阵）、十分位单调、SHAP Top5、Top200 质量、单条打分 |
+| `tests/test_03_database.py` | 5 | 四表+视图行数、外键无孤儿、视图与 CSV 五项对账、BI 星型层行数、KPI 表对真值 |
+| `tests/test_04_app.py` | 9 | 七个页面实跑、批量打分按钮、数据源兜底 |
+
+执行：`.\.venv\Scripts\python.exe -m pytest tests -q` → **27 passed，约 30 秒**。
+过程中修了 3 个真实问题（口径混用、表名写成 `churn_status` 实为 `churn_labels`、中文列名导致 D10 排到 D2 前的假失败），已写入 `reports/docs/test_report.md`。
+
+### 10.2 阶段十：作品集材料
+
+| 交付物 | 路径 |
+|---|---|
+| 主 README（重写：结论前置 + 指标表 + 架构图 + 运行步骤 + 交付物状态） | `README.md` |
+| 架构与技术决策文档（含被否方案、口径真值、技术债） | `docs/architecture.md` |
+| 架构图（脚本生成，可重跑） | `reports/figures/00_architecture.png`、`scripts/build_architecture_diagram.py` |
+| 简历条目（完整版 / 精简版 / 技能行 + 写作注意） | `docs/resume_bullets.md` |
+| 面试问答（17 问，含 ⚠️ 高危追问与诚实边界） | `docs/interview_qa.md` |
+| 演示脚本（5 分钟 / 12 分钟 / 录屏建议 / 现场追问） | `docs/demo_script.md` |
+| 测试报告 | `reports/docs/test_report.md` |
+
+### 10.3 下一步（可选，非阻塞）
+
+1. Power BI 第 1 页 KPI 卡换装（人工 10 分钟，手册第七节）→ 第 2~4 页视觉对象。
+2. 如需出视频：按 `docs/demo_script.md` 录 5 分钟版。
+3. 若拿到多期数据：补 cohort 留存 / 生存分析，再考虑 uplift 建模。
 
 ### Power BI 自动化操作手册（实测，2026-12-18）
 
