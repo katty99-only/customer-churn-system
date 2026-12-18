@@ -150,7 +150,7 @@ def page_intro() -> None:
                 f'{text}</div></div>',
                 unsafe_allow_html=True,
             )
-    st.caption("交付物：Streamlit 应用（本页）· Power BI 四页看板 · PDF 分析报告 · 自动化测试 37 条")
+    st.caption("交付物：Streamlit 应用（本页）· Power BI 四页看板 · PDF 分析报告 · 自动化测试 46 条")
 
 
 # --------------------------------------------------------------------------- 2
@@ -402,10 +402,12 @@ def page_segments() -> None:
     )
 
     ui.section("生命周期 × 价值 矩阵", "格子颜色为流失率，悬停看该格客户数")
+    # observed=False 显式写出：两张表都是分类列交叉，需要保留空组合；
+    # pandas 2.2 起不写会发 FutureWarning（默认值将来会变成 True）
     grid = df.pivot_table(index="TenureBucket", columns="ValueSegment",
-                          values="ChurnFlag", aggfunc="mean")
+                          values="ChurnFlag", aggfunc="mean", observed=False)
     cnt = df.pivot_table(index="TenureBucket", columns="ValueSegment",
-                         values="ChurnFlag", aggfunc="size")
+                         values="ChurnFlag", aggfunc="size", observed=False)
     fig = px.imshow(grid, text_auto=".0%", color_continuous_scale="Reds", aspect="auto",
                     labels=dict(x="价值分层", y="在网时长区间", color="流失率"))
     fig.update_traces(customdata=cnt.values,

@@ -1,0 +1,209 @@
+"""文档数字与数据真值的一致性守卫。
+
+为什么加这组测试：同一个指标会同时出现在 README、PDF 报告、Streamlit 页面、
+面试问答、Power BI 施工单里，改一次口径要同步五六处。历史上真实发生过三类事故：
+
+1. 「价值分层」两套切分阈值并存：应用用 TotalCharges 1000/4000，报告用 1500/4000，
+   于是 B 层一会儿 2,491 人、一会儿 1,723 人，同一份交付物自相矛盾。
+2. 「捕获 71.4%」被当成客户召回率，实际那是月费捕获率，客户召回是 68.4%。
+3. 「测试 27 条」这个数字在五个文件里各写一遍，加测试后没人同步。
+
+这组测试不做 mock，全部从真实产物（清洗数据 / eval_metrics.json / SQL 结果 CSV /
+markdown 文档）出发：数据变了或文档没跟上，测试就红。口径漂移会在提交前暴露，
+而不是等面试官翻开 PDF 才发现。
+"""
+from __future__ import annotations
+
+import json
+import re
+from pathlib import Path
+
+import pandas as pd
+import pytest
+
+ROOT = Path(__file__).resolve().parents[1]
+README = ROOT / "README.md"
+DOCS = ROOT / "docs"
+TESTS = ROOT / "tests"
+SQL_RESULTS = ROOT / "reports" / "sql_results"
+PDF = ROOT / "reports" / "客户流失分析报告.pdf"
+
+# 价值分层的唯一口径：累计消费 TotalCharges 切三档（与 src/analysis/eda.py、报告、施工单一致）
+VALUE_BINS = (-1, 1500, 4000, float("inf"))
+VALUE_LABELS = ("C", "B", "A")
+
+
+def _read(path: Path) -> str:
+    return path.read_text(encoding="utf-8")
+
+
+def _docs_texts() -> dict[str, str]:
+    return {p.name: _read(p) for p in sorted(DOCS.glob("*.md"))}
+
+
+def _value_counts(df: pd.DataFrame) -> dict[str, int]:
+    seg = pd.cut(df["TotalCharges"], bins=VALUE_BINS, labels=VALUE_LABELS)
+    return {k: int(v) for k, v in seg.value_counts().items()}
+
+
+def _tokens(text: str) -> list[float]:
+    """抽出文本里所有数字（含千分位与百分数），用于容差比对。"""
+    out = []
+    for raw in re.findall(r"\d[\d,]*(?:\.\d+)?", text):
+        try:
+            out.append(float(raw.replace(",", "")))
+        except ValueError:
+            continue
+    return out
+
+
+def _has_number(text: str, value: float) -> bool:
+    """文档允许四舍五入展示，因此按每个数字自身的小数位给容差。"""
+    for tok_raw, tok in zip(re.findall(r"\d[\d,]*(?:\.\d+)?", text), _tokens(text)):
+        decimals = len(tok_raw.split(".")[1]) if "." in tok_raw else 0
+        tol = 10 ** (-decimals) * 0.6 + 1e-9
+        if abs(tok - value) <= tol:
+            return True
+    return False
+
+
+# ---------------------------------------------------------------- 基础指标
+
+def test_readme_headline_numbers_match_data(clean_df):
+    """README 里的规模、流失率、模型指标必须能由数据与评测结果复算出来。"""
+    text = _read(README)
+    metrics = json.loads((ROOT / "models" / "eval_metrics.json").read_text(encoding="utf-8"))
+
+    expected = {
+        "客户总数": len(clean_df),
+        "流失人数": int(clean_df["ChurnFlag"].sum()),
+        "流失率%": clean_df["ChurnFlag"].mean() * 100,
+        "ROC-AUC": metrics["roc_auc"],
+        "PR-AUC": metrics["pr_auc"],
+        "精确率": metrics["precision"],
+        "召回率": metrics["recall"],
+        "测试集": metrics["n_test"],
+    }
+    missing = [f"{k}≈{v:.4g}" for k, v in expected.items() if not _has_number(text, v)]
+    assert not missing, f"README 中缺少或写错：{missing}"
+
+
+def test_readme_recall_not_confused_with_revenue_capture():
+    """客户召回率（68.4%）和月费捕获率（71.4%）是两个数，正文必须分别标注。"""
+    text = _read(README)
+    metrics = json.loads((ROOT / "models" / "eval_metrics.json").read_text(encoding="utf-8"))
+    recall_pct = f"{metrics['recall'] * 100:.1f}%"
+    capture_pct = f"{metrics['revenue_capture'] * 100:.1f}%"
+    assert recall_pct != capture_pct
+    assert recall_pct in text, f"README 未写客户召回率 {recall_pct}"
+    # 捕获率前必须出现「捕获」二字，避免被当成召回
+    assert re.search(r"捕获[^。\n]{0,12}" + re.escape(capture_pct), text), \
+        f"README 里 {capture_pct} 必须明确标注为捕获率，不能与召回混用"
+
+
+# ---------------------------------------------------------------- 价值分层口径
+
+def test_value_segment_single_source_of_truth():
+    """应用与 EDA 的分层阈值必须一致；1000/4000 是已废弃的历史口径。"""
+    for path in (ROOT / "src" / "app" / "data.py", ROOT / "src" / "analysis" / "eda.py"):
+        src = _read(path)
+        assert "1500" in src and "4000" in src, f"{path.name} 未使用 1500/4000 切分"
+
+
+def test_value_segment_counts_in_build_sheet(clean_df):
+    """Power BI 施工单的验收真值必须等于当前数据的实际分层人数。"""
+    sheet = _read(DOCS / "powerbi_pages_build_sheet.md")
+    c = _value_counts(clean_df)
+    triple = f"{c['A']:,} / {c['B']:,} / {c['C']:,}"
+    assert triple in sheet, f"施工单验收真值应为 A/B/C = {triple}"
+
+
+def test_no_stale_segment_numbers_in_docs():
+    """2,491 / 2,904 是废弃的 1000/4000 口径产物，对外文档不能再出现。"""
+    stale = ("2,491", "2,904")
+    offenders: dict[str, list[str]] = {}
+    for name, text in _docs_texts().items():
+        hit = [s for s in stale if s in text]
+        if hit:
+            offenders[name] = hit
+    hit = [s for s in stale if s in _read(README)]
+    if hit:
+        offenders["README.md"] = hit
+    assert not offenders, f"发现旧口径残留：{offenders}"
+
+
+def test_sql_results_match_dataframe(clean_df):
+    """SQL 结果 CSV 与 pandas 复算必须一致，证明 SQL 层没写错 join。"""
+    files = {
+        "B": SQL_RESULTS / "02_customer_analysis__08_收入贡献_按客户价值分层.csv",
+        "C": SQL_RESULTS / "03_churn_analysis__12_客户价值分层流失情况.csv",
+    }
+    for path in files.values():
+        if not path.exists():
+            pytest.skip(f"缺 {path.name}，先跑 scripts/run_sql_analysis.py")
+    counts = _value_counts(clean_df)
+    for path in files.values():
+        df = pd.read_csv(path, encoding="utf-8-sig")
+        col = df.columns[0]
+        for key in ("B", "C"):
+            row = df[df[col].astype(str).str.startswith(key)]
+            assert len(row) == 1, f"{path.name} 中找不到 {key} 档"
+            assert int(row.iloc[0, 1]) == counts[key], \
+                f"{path.name} 的 {key} 档人数与数据不符"
+
+
+# ---------------------------------------------------------------- 其他关键口径
+
+def test_demo_script_numbers_reachable(clean_df):
+    """演示脚本里点名的百分比必须能从数据复算，避免口播数字失真。"""
+    demo = _read(DOCS / "demo_script.md")
+    facts = {
+        "月付流失率": clean_df.loc[clean_df["Contract"] == "Month-to-month", "ChurnFlag"].mean(),
+        "两年合约流失率": clean_df.loc[clean_df["Contract"] == "Two year", "ChurnFlag"].mean(),
+        "光纤流失率": clean_df.loc[
+            clean_df["InternetService"] == "Fiber optic", "ChurnFlag"].mean(),
+        "电子支票流失率": clean_df.loc[
+            clean_df["PaymentMethod"] == "Electronic check", "ChurnFlag"].mean(),
+        "新客6月内流失率": clean_df.loc[clean_df["tenure"] <= 6, "ChurnFlag"].mean(),
+    }
+    missing = [f"{k}≈{v:.1%}" for k, v in facts.items() if f"{v * 100:.1f}%" not in demo]
+    assert not missing, f"演示脚本里这些数字对不上数据：{missing}"
+
+
+def _collected_test_count() -> int:
+    """真实收集到的用例数（含 parametrize 展开），比数 def 可靠。"""
+    import subprocess
+    import sys
+
+    proc = subprocess.run(
+        [sys.executable, "-m", "pytest", "--collect-only", "-q", str(TESTS)],
+        capture_output=True, text=True, cwd=str(ROOT), timeout=300,
+    )
+    text = proc.stdout + proc.stderr
+    # pytest -q 的 --collect-only 会逐文件打印「路径: 条数」，直接求和最稳
+    per_file = re.findall(r"^(\S+\.py):\s+(\d+)\s*$", text, re.M)
+    if per_file:
+        return sum(int(n) for _, n in per_file)
+    for pattern in (r"(\d+)\s+tests?\s+collected", r"collected\s+(\d+)\s+items?"):
+        hit = re.search(pattern, text)
+        if hit:
+            return int(hit.group(1))
+    raise AssertionError(f"无法从 --collect-only 输出解析用例数：{text[-400:]}")
+
+
+def test_documented_test_count_matches_actual():
+    """README / 演示脚本里写的测试条数必须等于实际收集到的用例数。"""
+    n = _collected_test_count()
+    for name, text in (("README.md", _read(README)),
+                       ("docs/demo_script.md", _read(DOCS / "demo_script.md"))):
+        assert f"{n} 条" in text or f"{n}/" in text, \
+            f"{name} 未写对测试条数，应为 {n}"
+
+
+def test_report_artifacts_exist():
+    """最终交付物必须真实存在，不能只在文档里声称生成了。"""
+    if not PDF.exists():
+        pytest.skip("PDF 报告未生成（python -m src.report.build_report）")
+    assert PDF.stat().st_size > 500_000, "PDF 体积异常，可能生成失败"
+    assert (ROOT / "reports" / "figures" / "00_architecture.png").stat().st_size > 100_000
+    assert (ROOT / "models" / "churn_model.pkl").stat().st_size > 100_000

@@ -15,7 +15,7 @@
 
 1. **不是"跑个模型"，而是做了一条能对账的数据链**：原始 CSV 指纹 → 清洗宽表（SHA-256 固定）→ MySQL 四表 + 宽视图 → BI 星型语义层 → 卡片数字，每一层的数字都能用 SQL 或测试复算出来。
 2. **模型评估严谨**：8 组配置（4 算法 × 是否 SMOTE）各做 5 折交叉验证，按 **CV PR-AUC** 选型；测试集**只评估一次**；阈值不是 0.5 而是按业务成本在 CV 内选定（0.369）；同时给出混淆矩阵、提升十分位、SHAP 归因和 Top200 名单。
-3. **有工程约束，不靠"我本地能跑"**：37 条自动化测试锁住数据口径与模型指标，一行命令即可回归；原始数据只读，预处理只在训练折内拟合，无信息泄漏。
+3. **有工程约束，不靠"我本地能跑"**：46 条自动化测试锁住数据口径与模型指标，一行命令即可回归；原始数据只读，预处理只在训练折内拟合，无信息泄漏。
 
 ---
 
@@ -46,7 +46,7 @@
 | 阶段 | 主要产物 | 位置 |
 | --- | --- | --- |
 | ① 数据源 | 只读原始 CSV + SHA-256 基线 | `data/raw/`、`docs/data_source.md` |
-| ② 数据加工 | 清洗宽表 7,043×30、17 张 EDA 图、分群结果 | `data/processed/`、`reports/figures/` |
+| ② 数据加工 | 清洗宽表 7,043×30、11 张 EDA 图 + 6 张建模图、分群结果 | `data/processed/`、`reports/figures/` |
 | ③ 数仓与分析 | MySQL 4 表 + `v_customer_360` + BI 星型层 + 24 条 SQL 结果 | `sql/`、`reports/sql_results/` |
 | ④ 建模预测 | 选型对比表、模型文件、指标 JSON、提升表、Top200 名单 | `models/`、`reports/*.csv` |
 | ⑤ 应用交付 | Streamlit 7 页、Power BI 4 页、PDF 报告 10 页、测试报告 | `src/app/`、`powerbi/`、`reports/` |
@@ -107,7 +107,7 @@ powershell -File scripts\start_app.ps1
 # 5) 生成 PDF 报告
 .\.venv\Scripts\python.exe -m src.report.build_report
 
-# 6) 跑全量测试（37 条）
+# 6) 跑全量测试（46 条）
 .\.venv\Scripts\python.exe -m pytest tests -q
 ```
 
@@ -117,14 +117,14 @@ powershell -File scripts\start_app.ps1
 
 | 交付物 | 路径 | 状态 |
 | --- | --- | --- |
-| 交互式分析系统（7 页） | `src/app/app.py` | ✅ 冒烟 8/8、pytest 37/37 |
+| 交互式分析系统（7 页） | `src/app/app.py` | ✅ 冒烟 8/8、pytest 46/46 |
 | 统一视觉层（设计令牌 + 组件 + 全站样式） | `src/app/ui.py`、`.streamlit/config.toml` | ✅ 七页三视口 0 横向溢出、0 控制台错误 |
 | UI 自动化回归与截图 | `scripts/ui_qa.py`、`scripts/ui_shot.py`、`reports/ui_preview/` | ✅ `python -m scripts.ui_qa` / `ui_shot` |
 | PDF 分析报告（10 页，含预算—收益测算） | `reports/客户流失分析报告.pdf` | ✅ |
 | MySQL 数仓 + 业务 SQL | `sql/`、`reports/sql_results/` | ✅ 24 条全跑通 |
 | 模型与解释 | `models/`、`reports/figures/1*.png` | ✅ |
 | Power BI 看板（4 页） | `powerbi/churn_dashboard.pbix` | 🟡 第 1 页 4 张 KPI 卡已建，其余页按 `docs/powerbi_build_guide.md` 收尾 |
-| 自动化测试 | `tests/`、`reports/docs/test_report.md` | ✅ 37/37 |
+| 自动化测试 | `tests/`、`reports/docs/test_report.md` | ✅ 46/46 |
 | 运营名单导出（CSV + Excel 工作簿） | `src/app/exports.py`、`scripts/export_risk_list.py`、`reports/risk_list/` | ✅ 全量 7,043 人，含优先级/金额/动作/预算测算/口径说明 |
 | 预算—收益测算器（边际收益定触达量） | `src/app/roi.py`、业务建议页第五节 | ✅ 可调预算/成本/挽留率，输出建议触达量与 ROI |
 | 面试材料 | `docs/interview_qa.md`、`docs/resume_bullets.md`、`docs/demo_script.md` | ✅ |
