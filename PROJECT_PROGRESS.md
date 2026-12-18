@@ -5,7 +5,7 @@
 
 **项目路径**：`D:\项目制作\customer-churn-system`
 **启动日期**：2026-12-18
-**当前阶段**：阶段五已完成（模型已训练、测试集评估通过） → 准备进入阶段六（Power BI 看板）
+**当前阶段**：阶段六正在推进（`.pbix` 已可自动化构建，第 1 页 4 张 KPI 卡片图已完成并保存）
 
 ---
 
@@ -19,7 +19,7 @@
 | 依赖安装 | ✅ | 23 项主依赖全部安装成功，导入冒烟测试通过 |
 | Git | ✅ | 2.56.0 |
 | MySQL | ✅ | 项目专用便携版 **MySQL 8.0.28**，`D:\mysql_churn`，端口 3307，已初始化并连通测试通过（不注册系统服务、不写 C 盘） |
-| Power BI Desktop | ✅ | **2.161.851.0**（2026-12 版），静默安装至 `D:\PowerBI`（2.77 GB），C 盘无残留；缓存目录已用目录联接重定向到 `D:\PowerBI\cache`；启动测试通过 |
+| Power BI Desktop | ✅ | **2.161.851.0**（2026-12 版），程序本体静默安装在 `D:\PowerBI`（2.77 GB）；**用户数据目录回到 C 盘**（`C:\Users\HUAWEI\AppData\Local\Microsoft\Power BI Desktop`，实测 50.3 MB / 554 文件）——原 junction 重定向会让本地 AS 引擎删不掉工作区导致 SQLite 报错，已回退，属唯一可用配置（见 D-08） |
 | 磁盘占用策略 | ✅ | venv、pip 缓存、临时目录、数据、MySQL 全部指向 D 盘 |
 
 ### 依赖版本实测
@@ -42,7 +42,7 @@ sqlalchemy 2.0.36  pymysql 1.1.1      streamlit 1.40.1
 | 三 | MySQL 数据库建设 + SQL 分析 | ✅ 完成 | 四表各 7,043 行、24 条 SQL 全部执行成功、`reports/docs/sql_analysis_report.md` |
 | 四 | Python 探索性分析（EDA + 分群） | ✅ 完成 | 11 张图、`reports/docs/eda_summary.md`、`notebooks/exploratory_analysis.ipynb`（已执行） |
 | 五 | 机器学习流失预测 | ✅ 完成 | 8 组配置交叉验证、`models/churn_model.pkl`、`reports/docs/model_evaluation_report.md`、`notebooks/churn_prediction.ipynb`（已执行） |
-| 六 | Power BI 看板 | ⏳ 部分完成 | ✅ 语义层视图（6 个，已对账）+ DAX 库 + 四页版式手册；⬜ `.pbix` 待按手册构建（自动化绑定 CU 超时，见 D-07） |
+| 六 | Power BI 看板 | ⏳ 部分完成 | ✅ 语义层视图（6 个，已对账）+ DAX 库 + 四页版式手册 + **`powerbi\churn_dashboard.pbix`（382 KB，已导入 churn_clean 30 列，第 1 页 4 张 KPI 卡片图建成：客户数 / 流失客户 / 月度收入 / 平均月费，各 300×110 横排）**；⬜ 第 2~4 页视觉对象待建（见 D-09） |
 | 七 | Streamlit 交互系统 | ✅ 完成 | 7 页全部通过 AppTest 冒烟测试（8/8），真实 MySQL 数据源 + CSV 兜底 |
 | 八 | 业务分析报告（PDF） | ✅ 完成 | `reports/客户流失分析报告.pdf`（9 页，2.1 MB，含 8 张图 / 4 张表，已逐页目视核验） |
 | 九 | 测试与质量验收 | ⬜ 未开始 | — |
@@ -210,13 +210,30 @@ sqlalchemy 2.0.36  pymysql 1.1.1      streamlit 1.40.1
 | D-04 | 6 个服务字段含 "No internet service" | 保留原值做业务分析；建模统一入 OneHot，不做合并 | ✅ 已完成 |
 | D-05 | 无 RFM 所需字段 | 客户分群改为「价值 M + 生命周期 L」二维分层，禁止称标准 RFM | ✅ 已完成 |
 | D-06 | joblib 并行崩溃 `UnicodeEncodeError: 'ascii'` | 根因：memmapping 临时目录路径含中文。解决：设 `JOBLIB_TEMP_FOLDER=D:\churn_tmp`（纯 ASCII）；运行 Python 前统一 `$env:TEMP="D:\churn_tmp"` | ✅ 已解决 |
-| D-07 | Power BI 无法用自动化构建 `.pbix` | 该版本为 WebView2 外壳，CU 读取控件树连续超时（`getApp` 按路径、`listWindows` 按 PID 均 60~120s 超时）；Power BI 的 MySQL 连接器需装 MySQL Connector/NET 且写 C 盘，与"C 盘零写入"冲突。**决策**：交付「语义层视图 + DAX 度量库 + 四页版式手册」，`.pbix` 由人工按手册 15–20 分钟构建，CSV 直连方案零驱动依赖 | → 手册已交付，`.pbix` 待构建 |
+| D-07 | Power BI 无法用自动化构建 `.pbix` | **该结论已推翻**（见 D-09）。真实原因是窗口被最小化到 (-32000,-32000) 且 `MainWindowHandle` 指向 0×0 空窗口，导致鼠标注入看似无效 | ❌ 作废 |
+| D-08 | Power BI 报「SQL 错误或数据库缺失。SQLite 错误代码=1」且无限"正在处理" | 根因：`%LOCALAPPDATA%\Microsoft\Power BI Desktop` 被做成指向 `D:\PowerBI\cache` 的 junction，本地 AS 引擎（msmdsrv）无法经 junction 删除工作区 `Data\CleanupDir\<GUID>`，每 22 秒重试成死循环。**决策**：删除 junction、恢复真实目录（C 盘 50.3 MB），程序本体仍在 D 盘 | ✅ 已解决（日志 0 条失败） |
+| D-09 | 如何自动化建 Power BI 视觉对象 | 用 EnumWindows 按 PID 找真实主窗口（标题非空），`ShowWindow(9)`+`SetWindowPos` 恢复，`SetProcessDPIAware()`+`SendInput` 注入鼠标；视觉对象通过「可视化」库 ListItem 点击创建，**字段用鼠标从右侧字段列表拖到接口槽**（拖到「值」槽可避免默认落进「类别」），聚合方式用芯片 chevron 菜单里的 CheckBox 切换（求和/平均值/计数……），尺寸位置用「格式→常规→属性/位置」的 Spinner + ValuePattern.SetValue 精确设定 | ✅ 已跑通并建成 4 张卡片 |
 
 ---
 
-## 七、下一步（阶段六：Power BI 看板）
+## 七、下一步（阶段六剩余工作）
 
-1. 用 `churn_app` 账号连 `churn_analytics`（127.0.0.1:3307），导入 `v_customer_360` 与四张表。
-2. 建四页看板：经营总览 / 客户结构 / 流失归因 / 风险名单。
-3. 关键 DAX：流失率、客户数、月费、同比环比、风险分层。
-4. 导出 `.pbix` + 每页截图 + 指标口径说明 `reports/docs/powerbi_metrics.md`。
+**已完成（第 1 页 · 经营总览上半部）**
+
+| # | 视觉对象 | 字段 | 聚合 | 位置 |
+|---|---|---|---|---|
+| 1 | 卡片图 | customerID | 计数 | 20, 40 · 300×110 |
+| 2 | 卡片图 | ChurnFlag | 求和 | 340, 40 · 300×110 |
+| 3 | 卡片图 | MonthlyCharges | 求和 | 660, 40 · 300×110 |
+| 4 | 卡片图 | MonthlyCharges | 平均值 | 980, 40 · 300×110 |
+
+卡片口径对应真值：客户数 7,043 / 流失客户 1,869 / 月度收入 456,116.60 / 平均月费 64.76（与 `logs/eda_facts.json`、`reports/sql_results` 一致）。
+
+**待做（按顺序自主推进）**
+
+1. 第 1 页下半部：合同类型流失率柱状图、在网时长流失率折线图、收入贡献环图。
+2. 第 2 页 客户结构：付款方式 / 网络服务 / 服务数的流失率对比（堆积柱或矩阵）。
+3. 第 3 页 流失归因：SHAP Top10 条形（需把 `reports/feature_importance.csv` 导为第二张表）、价值分层表。
+4. 第 4 页 风险名单：导入 `reports/top200_risk_customers.csv`（含 ChurnProbability、RiskBand），做明细表 + 概率分布。
+5. 每页完成后 Ctrl+S 并复制回 `powerbi\churn_dashboard.pbix`，本文件同步更新。
+6. 手册 `docs/powerbi_build_guide.md` 按实际可自动化路径改写（删除"人工 15–20 分钟"表述）。
