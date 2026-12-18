@@ -111,6 +111,9 @@ powershell -File scripts\start_app.ps1
 
 # 6) 跑全量测试（47 条）
 .\.venv\Scripts\python.exe -m pytest tests -q
+
+# 7) 一条命令做完四关体检（数据指纹 → 测试 → 应用冒烟 → 产物），约 55 秒
+.\.venv\Scripts\python.exe -m scripts.verify_all
 ```
 
 ---
@@ -127,6 +130,7 @@ powershell -File scripts\start_app.ps1
 | 模型与解释 | `models/`、`reports/figures/1*.png` | ✅ |
 | Power BI 看板（4 页） | `powerbi/churn_dashboard.pbix` | 🟡 第 1 页 4 张 KPI 卡已建，其余页按 `docs/powerbi_build_guide.md` 收尾 |
 | 自动化测试 | `tests/`、`reports/docs/test_report.md` | ✅ 47/47 |
+| 一键回归体检（数据→测试→应用→产物） | `scripts/verify_all.py`、`reports/docs/verification_report.md` | ✅ 约 55 秒出结论，失败会写明原因 |
 | 运营名单导出（CSV + Excel 工作簿） | `src/app/exports.py`、`scripts/export_risk_list.py`、`reports/risk_list/` | ✅ 全量 7,043 人，含优先级/金额/动作/预算测算/口径说明 |
 | 预算—收益测算器（边际收益定触达量） | `src/app/roi.py`、业务建议页第五节 | ✅ 可调预算/成本/挽留率，输出建议触达量与 ROI |
 | 面试材料 | `docs/interview_qa.md`、`docs/resume_bullets.md`、`docs/demo_script.md` | ✅ |
