@@ -3,9 +3,10 @@
 用法：
     python -m scripts.export_risk_list
     python -m scripts.export_risk_list --top 500
+    python -m scripts.export_risk_list --budget 500000 --cost 80
 
 产物：
-    reports/risk_list/客户流失风险名单.xlsx   （名单 / 分层汇总 / 口径说明 三个工作表）
+    reports/risk_list/客户流失风险名单.xlsx   （名单 / 分层汇总 / 预算测算 / 口径说明）
     reports/risk_list/客户流失风险名单.csv    （仅名单，便于导入外呼系统）
 """
 from __future__ import annotations
@@ -23,6 +24,12 @@ OUT_DIR = Path(__file__).resolve().parents[1] / "reports" / "risk_list"
 def main() -> int:
     ap = argparse.ArgumentParser(description="导出客户流失风险名单")
     ap.add_argument("--top", type=int, default=0, help="只导出前 N 名，默认全量")
+    ap.add_argument("--budget", type=float, default=300_000,
+                    help="年度挽留预算（元），用于生成「预算测算」表；传 0 则不生成")
+    ap.add_argument("--cost", type=float, default=None,
+                    help="单次触达成本（元/人），默认 12")
+    ap.add_argument("--save-rate", type=float, default=None,
+                    help="挽留成功率假设，默认 0.30")
     args = ap.parse_args()
 
     df, source = load_customers()
@@ -36,7 +43,11 @@ def main() -> int:
     xlsx_path = OUT_DIR / f"客户流失风险名单_{today}.xlsx"
     csv_path = OUT_DIR / f"客户流失风险名单_{today}.csv"
 
-    xlsx_path.write_bytes(build_workbook(scored, meta))
+    xlsx_path.write_bytes(build_workbook(
+        scored, meta,
+        budget=(args.budget if args.budget and args.budget > 0 else None),
+        cost_per_contact=args.cost, save_rate=args.save_rate,
+    ))
     csv_path.write_bytes(build_csv(scored))
 
     summary = build_summary(scored)

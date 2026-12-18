@@ -19,6 +19,7 @@ from src.app.data import (
     score_frame,
 )
 from src.data.load_data import BASE_DIR
+from src.app.roi import gain_curve, scenario_table, simulate_budget
 
 COLOR_CHURN = "#D64545"
 COLOR_STAY = "#4C6E91"
@@ -558,6 +559,69 @@ def page_advice() -> None:
         """
     )
 
+    st.subheader("五、预算—收益测算：这笔钱该打多少人")
+    st.markdown(
+        """
+上面的三档是"风险等级"，不是"该花多少钱"。真到排预算时，问题是：
+**给我 X 万元，触达多少人最划算？** 下面按边际收益算——多触达一个人的边际收入是
+`挽留率 × 流失概率 × 月费 × 12`，边际成本是单次触达成本；边际收入跌破成本时就该停手，
+所以"最优触达量"往往小于"预算能打的人数"。
+        """
+    )
+    c1, c2, c3 = st.columns(3)
+    with c1:
+        budget = st.number_input("年度挽留预算（元）", min_value=10_000, max_value=10_000_000,
+                                 value=300_000, step=10_000)
+    with c2:
+        cost = st.slider("单次触达成本（元/人）", 5.0, 400.0, 60.0, 5.0,
+                         help="只发短信约 5 元，电话外呼约 60~120 元；成本越高，最优触达量越小")
+    with c3:
+        save_rate = st.slider("挽留成功率假设", 0.05, 0.60, 0.30, 0.01,
+                              help="行业经验值，需 A/B 实验验证；不是承诺")
+
+    plan = simulate_budget(scored, budget, cost, save_rate)
+    curve = gain_curve(scored, cost, save_rate)
+
+    m1, m2, m3, m4 = st.columns(4)
+    m1.metric("建议触达人数", f"{plan['触达人数']:,}",
+              f"占客户 {plan['占客户比']:.1%}")
+    m2.metric("预计挽回年收入", f"{plan['期望挽回收入']:,.0f} 元",
+              f"≈ {plan['期望挽回客户数']:.0f} 个客户")
+    m3.metric("净收益", f"{plan['净收益']:,.0f} 元", f"ROI {plan['ROI']:.1f}x")
+    m4.metric("命中率", f"{plan['命中率']:.1%}",
+              f"覆盖 {plan['流失覆盖率']:.1%} 流失客户", delta_color="off")
+
+    st.caption(
+        f"受限因素：**{plan['受限因素']}**。投入 {plan['投入']:,.0f} 元，"
+        f"预算余量 {plan['预算余量']:,.0f} 元。单次触达成本越高，最优触达量越小——"
+        f"把成本从 60 元拉到 200 元试试，建议名单会从四成客户收缩到不足一成。"
+    )
+
+    fig = go.Figure()
+    fig.add_trace(go.Scatter(x=curve["触达人数"], y=curve["累计期望挽回收入"],
+                             name="累计期望挽回收入", line=dict(color=COLOR_STAY, width=3)))
+    fig.add_trace(go.Scatter(x=curve["触达人数"], y=curve["累计投入"],
+                             name="累计投入", line=dict(color=COLOR_ACCENT, width=2, dash="dash")))
+    fig.add_trace(go.Scatter(x=curve["触达人数"], y=curve["累计净收益"],
+                             name="累计净收益", line=dict(color=COLOR_CHURN, width=3)))
+    if plan["触达人数"] > 0:
+        fig.add_vline(x=plan["触达人数"], line_dash="dot", line_color="#888",
+                      annotation_text=f"建议触达 {plan['触达人数']:,} 人",
+                      annotation_position="top left")
+    fig.update_layout(title="触达规模—收益曲线（按流失概率降序累积）",
+                      xaxis_title="触达人数", yaxis_title="金额（元）",
+                      template="plotly_white", height=420,
+                      legend=dict(orientation="h", y=1.12))
+    st.plotly_chart(fig, use_container_width=True)
+
+    st.markdown("**不同阈值下的情景对比**（同一套成本假设，让业务自己挑激进度）")
+    st.dataframe(scenario_table(scored, cost, save_rate).round(2),
+                 use_container_width=True, hide_index=True)
+    st.caption(
+        "读法：阈值越高名单越短、命中率越高但覆盖越少；净收益最大的一行就是「性价比最优」。"
+        "阈值 0.37 是模型 F1 最优点，适合「既要准也要全」的场景；纯冲收入时可用更低的阈值。"
+    )
+
     st.subheader("导出：高风险客户名单")
     top = scored[scored["RiskBand"] == "高风险"].sort_values("ChurnProbability", ascending=False)
     cols = ["customerID", "tenure", "Contract", "InternetService", "PaymentMethod",
@@ -576,7 +640,8 @@ def page_advice() -> None:
     with c2:
         st.download_button(
             "下载完整名单工作簿（Excel · 全量 7,043 人）",
-            build_workbook(scored, meta),
+            build_workbook(scored, meta, budget=budget, cost_per_contact=cost,
+                           save_rate=save_rate),
             file_name="客户流失风险名单.xlsx",
             mime="application/vnd.openxmlformats-officedocument.spreadsheetml.sheet",
             help="含「风险名单 / 分层汇总 / 口径说明」三个工作表，可直接发运营外呼",
