@@ -18,8 +18,8 @@
 | 虚拟环境 | ✅ | `D:\项目制作\customer-churn-system\.venv`（0.8 GB，全在 D 盘） |
 | 依赖安装 | ✅ | 23 项主依赖全部安装成功，导入冒烟测试通过 |
 | Git | ✅ | 2.56.0 |
-| MySQL | ⏳ | 系统未安装 → 采用**项目内便携版 MySQL 8.0.28**（不注册系统服务、不改 C 盘），阶段三启用 |
-| Power BI Desktop | ⬜ | 系统未安装 → 阶段六处理，届时提供安装与替代方案 |
+| MySQL | ✅ | 项目专用便携版 **MySQL 8.0.28**，`D:\mysql_churn`，端口 3307，已初始化并连通测试通过（不注册系统服务、不写 C 盘） |
+| Power BI Desktop | ⬜ | 系统未安装 → 阶段六前确认安装方案（见决策 D-02） |
 | 磁盘占用策略 | ✅ | venv、pip 缓存、临时目录、数据、MySQL 全部指向 D 盘 |
 
 ### 依赖版本实测
@@ -72,7 +72,12 @@ sqlalchemy 2.0.36  pymysql 1.1.1      streamlit 1.40.1
 | pip 缓存 | `%LOCALAPPDATA%\pip\Cache` | `D:\...\.cache\pip`（585 MB） |
 | pip 临时编译目录 | `%TEMP%` | `D:\...\.cache\tmp` |
 | 原始数据 | — | `D:\...\data\raw` |
-| MySQL | `C:\Program Files\MySQL` | `D:\...\.tools\mysql-8.0.28`（便携版，阶段三） |
+| MySQL 程序 | `C:\Program Files\MySQL` | `D:\mysql_churn`（便携版，未注册服务） |
+| MySQL 数据文件 | `C:\ProgramData\MySQL` | `D:\mysql_churn\data` |
+
+> 踩坑记录：MySQL 首次尝试放在 `D:\项目制作\...\.tools\mysql` 时初始化失败（`Can't create directory`，且找不到 `errmsg.sys`）。
+> 原因是 **my.ini 中的中文路径在 MySQL 读取配置时按 ANSI 解码产生乱码**。改为纯 ASCII 路径 `D:\mysql_churn` 后一次成功。
+> 结论：MySQL 相关路径不得含中文。项目其余部分仍保留中文目录名。
 
 ### 3.3 数据获取
 
@@ -122,7 +127,7 @@ sqlalchemy 2.0.36  pymysql 1.1.1      streamlit 1.40.1
 
 | 编号 | 问题 | 决策 | 状态 |
 |---|---|---|---|
-| D-01 | 系统无 MySQL | 用 MySQL 8.0.28 便携版放入项目 `.tools`，端口 3307，数据目录在项目内，不动系统服务与注册表 | 进行中 |
+| D-01 | 系统无 MySQL | 用 MySQL 8.0.28 便携版，装于 `D:\mysql_churn`（ASCII 路径），端口 3307，不注册系统服务 | ✅ 已完成并连通 |
 | D-02 | 系统无 Power BI Desktop | 阶段六处理：优先安装 Desktop；若无法安装，则输出可直接导入的星型模型数据表 + DAX 度量值 + 页面设计稿，并明确标注「Power BI 文件未验收」 | 待办 |
 | D-03 | TotalCharges 11 个空值 | 判定为业务合理缺失（tenure=0 新客户），阶段二填充 0 并留痕 | 已决策 |
 | D-04 | 6 个服务字段含 "No internet service" | 保留原值做业务分析；建模时做两套编码（合并 No / 保留三态）对比 | 已决策 |

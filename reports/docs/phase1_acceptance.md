@@ -17,7 +17,7 @@
 | 4 | 数据来源可以追溯 | 记录官方文档页、实际下载 URL、获取日期、970,457 字节、SHA-256 | ✅ 通过 |
 | 5 | 原始数据不可被覆盖 | 原始文件置于 `data/raw/`，所有脚本以只读方式打开 | ✅ 通过（机制已确立） |
 | 6 | 环境配置可复现 | `requirements.txt` 固定版本号 + `docs/environment.md` 记录创建步骤 | ✅ 通过 |
-| 7 | MySQL 可用 | 系统未安装 | ⚠️ 未通过 → 方案已定（见第四节） |
+| 7 | MySQL 可用 | 便携版 MySQL 8.0.28 已初始化并连测试通过（端口 3307） | ✅ 通过（补充完成，见第四节） |
 | 8 | Power BI 可用 | 系统未安装 | ⚠️ 未通过 → 阶段六处理 |
 
 ---
@@ -123,15 +123,25 @@ customer-churn-system/
 
 ## 四、未通过项的处置方案（需你知晓，暂不影响推进）
 
-### 4.1 MySQL 未安装
+### 4.1 MySQL（已解决 ✅）
 
-**不采用**系统级安装（会写入 C 盘、注册 Windows 服务、可能需要管理员权限，属于"影响现有环境"的操作）。
+系统原本未安装 MySQL。**未采用**系统级安装（写入 C 盘、注册 Windows 服务、需管理员权限）。
+**实际采用**：MySQL 8.0.28 社区版**便携 zip**，解压到 `D:\mysql_churn`（纯 ASCII 路径），数据目录 `D:\mysql_churn\data`，端口 **3307**。
 
-**采用**：MySQL 8.0.28 官方便携版（zip），解压至 `D:\项目制作\customer-churn-system\.tools\mysql-8.0.28`，
-数据目录 `data/mysql_data` 也在项目内，端口 **3307**（避开可能存在的 3306 冲突），以控制台进程方式启停，
-不注册服务、不写注册表、不动 C 盘。阶段三执行，并附启停脚本。
+实测证据：
 
-> 如果你希望改成正式安装到系统（开机自启、可用 Navicat 等工具常连），告诉我，我改用安装包方案。
+```
+mysqld --version        -> Ver 8.0.28 for Win64 on x86_64 (MySQL Community Server - GPL)
+mysqld --initialize-insecure -> exit 0，datadir 生成 mysql/performance_schema/sys
+SELECT VERSION(), @@port, @@datadir, @@character_set_server
+  -> 8.0.28 | 3307 | D:\mysql_churn\data\ | utf8mb4
+```
+
+启停脚本：`scripts/mysql_start.ps1`（含端口就绪轮询）、`scripts/mysql_stop.ps1`（mysqladmin 优雅关闭 + 兜底强杀）。
+
+**踩坑记录（值得写进面试）**：第一次把 MySQL 放在中文目录 `D:\项目制作\...` 下初始化失败，
+报 `Can't create directory ... (OS errno 2)` 与 `Can't find error-message file 'share\errmsg.sys'`。
+定位为 **my.ini 中的中文路径被 MySQL 按 ANSI 解码成乱码**，改用 ASCII 路径后一次通过。
 
 ### 4.2 Power BI Desktop 未安装
 
@@ -144,7 +154,7 @@ customer-churn-system/
 
 ### 4.3 关于"所有内容只在 D 盘"
 
-已落实：虚拟环境、pip 缓存（585 MB）、pip 临时目录、数据、MySQL、模型文件、报告全部在 D 盘项目内。
+已落实：虚拟环境、pip 缓存（585 MB）、pip 临时目录、原始数据、MySQL 程序与数据（`D:\mysql_churn`）、模型文件、报告全部在 **D 盘**。
 唯一无法控制的是**第三方安装包自身的默认路径**（如 Power BI Desktop 强制装 C 盘），届时会单独征询。
 
 ---
