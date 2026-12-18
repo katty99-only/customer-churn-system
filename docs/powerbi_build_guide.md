@@ -1,5 +1,10 @@
 # Power BI 看板构建手册（四页）
 
+> **状态（2026-12-18 更新）：看板已完成，本手册转为「原理与口径说明」留档。**
+> 四页看板已由 `scripts/build_pbip.py` 生成 PBIP 工程并落成 `powerbi/churn_dashboard.pbix`（4 页 / 33 个视觉对象），
+> 自动化校验见 `python -m scripts.verify_all`。需要改看板请改 `build_pbip.py` 后重跑，
+> 复现链路与踩坑清单见 `reports/powerbi/README.md`；下文的手工拖拽步骤仅作历史参考。
+
 > 本手册把「数据接入 → 度量 → 四页版式」全部固化成可照做的步骤。
 > 数据层与度量已在本仓库就绪，BI 端只剩拖拽。
 >

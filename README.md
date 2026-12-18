@@ -1,4 +1,4 @@
-﻿# 客户流失分析及预测系统（Customer Churn Analytics & Prediction）
+# 客户流失分析及预测系统（Customer Churn Analytics & Prediction）
 
 > 电信行业客户流失的端到端项目：**数据清洗 → MySQL 数仓与业务 SQL → EDA 与分群 → 机器学习风险评分 → Streamlit 交互系统 → Power BI 看板 → 分析报告**。
 > 数据为 IBM 官方公开数据集 *Telco Customer Churn*（真实、可追溯），代码与结果全部可复现。
@@ -17,7 +17,7 @@
 
 1. **不是"跑个模型"，而是做了一条能对账的数据链**：原始 CSV 指纹 → 清洗宽表（SHA-256 固定）→ MySQL 四表 + 宽视图 → BI 星型语义层 → 卡片数字，每一层的数字都能用 SQL 或测试复算出来。
 2. **模型评估严谨**：8 组配置（4 算法 × 是否 SMOTE）各做 5 折交叉验证，按 **CV PR-AUC** 选型；测试集**只评估一次**；阈值不是 0.5 而是按业务成本在 CV 内选定（0.369）；同时给出混淆矩阵、提升十分位、SHAP 归因和 Top200 名单。
-3. **有工程约束，不靠"我本地能跑"**：47 条自动化测试锁住数据口径与模型指标，一行命令即可回归；原始数据只读，预处理只在训练折内拟合，无信息泄漏。
+3. **有工程约束，不靠"我本地能跑"**：51 条自动化测试锁住数据口径与模型指标，一行命令即可回归；原始数据只读，预处理只在训练折内拟合，无信息泄漏。
 
 ---
 
@@ -109,7 +109,7 @@ powershell -File scripts\start_app.ps1
 # 5) 生成 PDF 报告
 .\.venv\Scripts\python.exe -m src.report.build_report
 
-# 6) 跑全量测试（47 条）
+# 6) 跑全量测试（51 条）
 .\.venv\Scripts\python.exe -m pytest tests -q
 
 # 7) 一条命令做完四关体检（数据指纹 → 测试 → 应用冒烟 → 产物），约 55 秒
@@ -125,14 +125,14 @@ powershell -File scripts\start_app.ps1
 
 | 交付物 | 路径 | 状态 |
 | --- | --- | --- |
-| 交互式分析系统（7 页） | `src/app/app.py` | ✅ 冒烟 8/8、pytest 47/47 |
+| 交互式分析系统（7 页） | `src/app/app.py` | ✅ 冒烟 8/8、pytest 51/51 |
 | 统一视觉层（设计令牌 + 组件 + 全站样式） | `src/app/ui.py`、`.streamlit/config.toml` | ✅ 七页三视口 0 横向溢出、0 控制台错误 |
 | UI 自动化回归与截图 | `scripts/ui_qa.py`、`scripts/ui_shot.py`、`reports/ui_preview/` | ✅ `python -m scripts.ui_qa` / `ui_shot` |
 | PDF 分析报告（10 页，含预算—收益测算） | `reports/客户流失分析报告.pdf` | ✅ |
 | MySQL 数仓 + 业务 SQL | `sql/`、`reports/sql_results/` | ✅ 24 条全跑通 |
 | 模型与解释 | `models/`、`reports/figures/1*.png` | ✅ |
 | Power BI 看板（4 页） | `powerbi/churn_dashboard.pbix` | 🟡 第 1 页 4 张 KPI 卡已建，其余页按 `docs/powerbi_build_guide.md` 收尾 |
-| 自动化测试 | `tests/`、`reports/docs/test_report.md` | ✅ 47/47 |
+| 自动化测试 | `tests/`、`reports/docs/test_report.md` | ✅ 51/51 |
 | 一键回归体检（数据→测试→应用→产物） | `scripts/verify_all.py`、`reports/docs/verification_report.md` | ✅ 约 55 秒出结论，失败会写明原因 |
 | 指标口径字典（全站唯一数字来源，脚本生成） | `docs/metrics_dictionary.md`、`scripts/build_metrics_dictionary.py` | ✅ `python -m scripts.build_metrics_dictionary --check` 校验一致性 |
 | 运营名单导出（CSV + Excel 工作簿） | `src/app/exports.py`、`scripts/export_risk_list.py`、`reports/risk_list/` | ✅ 全量 7,043 人，含优先级/金额/动作/预算测算/口径说明 |

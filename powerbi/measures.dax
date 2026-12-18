@@ -1,103 +1,105 @@
 // =============================================================
-// measures.dax —— Power BI 度量值库（直接粘进「新建度量值」即可）
-// 模型：单表 churn_clean（7,043 行），或 bi_fact_customer（星型模型同名字段）
-// 约定：所有比率都用 DIVIDE，避免除零；金额统一保留 2 位。
+// measures.dax —— Power BI 度量值库（由 scripts/build_pbip.py 生成，勿手改）
+// 模型：单表 churn_clean（7,043 行）；比率一律用 DIVIDE，避免除零。
+// 与 powerbi/pbip/churn_dashboard.SemanticModel 里的 TMDL 逐条同源。
 // =============================================================
 
-// ---------- 规模 ----------
-客户数 = COUNTROWS('churn_clean')
-
-流失客户数 = CALCULATE([客户数], 'churn_clean'[ChurnFlag] = 1)
-
-留存客户数 = CALCULATE([客户数], 'churn_clean'[ChurnFlag] = 0)
-
-流失率 = DIVIDE([流失客户数], [客户数])
-
-留存率 = 1 - [流失率]
-
-// ---------- 收入 ----------
-月度收入 = SUM('churn_clean'[MonthlyCharges])
-
-流失客户月度收入 = CALCULATE([月度收入], 'churn_clean'[ChurnFlag] = 1)
-
-流失收入占比 = DIVIDE([流失客户月度收入], [月度收入])
-
-年化流失金额 = [流失客户月度收入] * 12
-
-ARPU = DIVIDE([月度收入], [客户数])
-
-人均累计贡献 = DIVIDE(SUM('churn_clean'[TotalCharges]), [客户数])
-
-// ---------- 生命周期 ----------
-平均在网月数 = AVERAGE('churn_clean'[tenure])
-
-新客数 = CALCULATE([客户数], 'churn_clean'[tenure] <= 6)
-
-新客流失率 = DIVIDE(CALCULATE([流失客户数], 'churn_clean'[tenure] <= 6), [新客数])
-
-// ---------- 结构对比（用于卡片里的"最高/最低"提示） ----------
-最高流失合同 = 
-VAR t = ADDCOLUMNS(VALUES('churn_clean'[Contract]), "@r", CALCULATE([流失率]))
-RETURN MAXX(TOPN(1, t, [@r], DESC), 'churn_clean'[Contract])
-
-最高流失合同流失率 =
-MAXX(
-    ADDCOLUMNS(VALUES('churn_clean'[Contract]), "@r", CALCULATE([流失率])),
-    [@r]
-)
-
-// ---------- 动态标题（切片器联动时标题跟着变） ----------
-动态标题_合同 = "合同类型：" & SELECTEDVALUE('churn_clean'[Contract], "全部")
-
-// ---------- 风险分层（若接入模型打分列 ChurnProbability） ----------
-高风险客户数 =
-CALCULATE([客户数], 'churn_clean'[ChurnProbability] >= 0.6)
-
-高风险命中率 =
-DIVIDE(CALCULATE([流失客户数], 'churn_clean'[ChurnProbability] >= 0.6), [高风险客户数])
-
-高风险收入敞口 =
-CALCULATE([月度收入], 'churn_clean'[ChurnProbability] >= 0.6)
-
-// ---------- 环比/占比辅助（无日期表时的占比口径） ----------
-客户结构占比 = DIVIDE([客户数], CALCULATE([客户数], ALLSELECTED('churn_clean'[Contract])))
-
-收入结构占比 = DIVIDE([月度收入], CALCULATE([月度收入], ALLSELECTED('churn_clean'[Contract])))
-
-
-// =============================================================
-// 计算列：价值分层（不是度量值，要在「数据」视图的新列里建）
-// 口径必须与 src/analysis/eda.py、PDF 报告、Streamlit 一致：
-//   累计消费 TotalCharges：A > 4000 ｜ 1500 < B ≤ 4000 ｜ C ≤ 1500
-// 验收真值（切片器清空时）：A 1,648 ｜ B 1,723 ｜ C 3,672
-// 常见踩坑：把 A 写成 >=4000 会把 4000 整的客户重复计入 B，DAX 里
-// 先判 A 再判 B 就没这个问题（SWITCH 按顺序命中即返回）。
-// =============================================================
-
+// ---------- 计算列：价值分层 ----------
 价值分层 =
-SWITCH(
-    TRUE(),
-    'churn_clean'[TotalCharges] >  4000, "A-高价值",
-    'churn_clean'[TotalCharges] >  1500, "B-中价值",
-    "C-低价值"
-)
+    SWITCH(TRUE(), 'churn_clean'[TotalCharges] >= 4000, "A 高价值", 'churn_clean'[TotalCharges] >= 1500, "B 中价值", "C 长尾")
 
-// ---------- 价值分层相关的度量值（第 2 页「客户结构」用） ----------
-// 人数直接复用上面的 [客户数]；这里只补该页特有的比率
-各层流失率 = DIVIDE(
-    CALCULATE([客户数], 'churn_clean'[ChurnFlag] = 1),
-    [客户数]
-)
+// 显示格式：#,##0
+客户总数 =
+    COUNTROWS('churn_clean')
 
-各层累计消费占比 =
-DIVIDE(
-    SUM('churn_clean'[TotalCharges]),
-    CALCULATE(SUM('churn_clean'[TotalCharges]), ALLSELECTED('churn_clean'[价值分层]))
-)
+// 显示格式：#,##0
+流失客户数 =
+    CALCULATE(COUNTROWS('churn_clean'), 'churn_clean'[ChurnFlag] = 1)
 
-各层月费占比 =
-DIVIDE(
-    SUM('churn_clean'[MonthlyCharges]),
-    CALCULATE(SUM('churn_clean'[MonthlyCharges]), ALLSELECTED('churn_clean'[价值分层]))
-)
+// 显示格式：0.0%
+流失率 =
+    DIVIDE([流失客户数], [客户总数])
 
+// 显示格式：#,##0
+月度收入 =
+    SUM('churn_clean'[MonthlyCharges])
+
+// 显示格式：#,##0
+流失月费 =
+    CALCULATE(SUM('churn_clean'[MonthlyCharges]), 'churn_clean'[ChurnFlag] = 1)
+
+// 显示格式：0.00
+ARPU =
+    DIVIDE([月度收入], [客户总数])
+
+// 显示格式：0.0
+平均在网月数 =
+    AVERAGE('churn_clean'[tenure])
+
+// 显示格式：#,##0
+累计消费额 =
+    SUM('churn_clean'[TotalCharges])
+
+// 显示格式：#,##0
+A层客户数 =
+    CALCULATE([客户总数], 'churn_clean'[价值分层] = "A 高价值")
+
+// 显示格式：#,##0
+B层客户数 =
+    CALCULATE([客户总数], 'churn_clean'[价值分层] = "B 中价值")
+
+// 显示格式：#,##0
+C层客户数 =
+    CALCULATE([客户总数], 'churn_clean'[价值分层] = "C 长尾")
+
+// 显示格式：0.0%
+A层流失率 =
+    CALCULATE([流失率], 'churn_clean'[价值分层] = "A 高价值")
+
+// 显示格式：0.0%
+B层流失率 =
+    CALCULATE([流失率], 'churn_clean'[价值分层] = "B 中价值")
+
+// 显示格式：0.0%
+C层流失率 =
+    CALCULATE([流失率], 'churn_clean'[价值分层] = "C 长尾")
+
+// 显示格式：0.0%
+A层累计消费占比 =
+    DIVIDE(CALCULATE([累计消费额], 'churn_clean'[价值分层] = "A 高价值"), [累计消费额])
+
+// 显示格式：0.0%
+A层月费占比 =
+    DIVIDE(CALCULATE([月度收入], 'churn_clean'[价值分层] = "A 高价值"), [月度收入])
+
+// 显示格式：0.0%
+流失月费占比 =
+    DIVIDE([流失月费], [月度收入])
+
+// 显示格式：无（文本度量，卡片专用，防自动缩写）
+客户总数文本 =
+    FORMAT([客户总数], "#,##0")
+
+// 显示格式：无（文本度量，卡片专用，防自动缩写）
+流失客户数文本 =
+    FORMAT([流失客户数], "#,##0")
+
+// 显示格式：无（文本度量，卡片专用，防自动缩写）
+月度收入文本 =
+    FORMAT([月度收入], "#,##0")
+
+// 显示格式：无（文本度量，卡片专用，防自动缩写）
+流失月费文本 =
+    FORMAT([流失月费], "#,##0")
+
+// 显示格式：无（文本度量，卡片专用，防自动缩写）
+A层客户数文本 =
+    FORMAT([A层客户数], "#,##0")
+
+// 显示格式：无（文本度量，卡片专用，防自动缩写）
+B层客户数文本 =
+    FORMAT([B层客户数], "#,##0")
+
+// 显示格式：无（文本度量，卡片专用，防自动缩写）
+C层客户数文本 =
+    FORMAT([C层客户数], "#,##0")

@@ -1,4 +1,4 @@
-﻿"""Streamlit 各页面视图。每个函数就是一个独立页面，由 app.py 路由。"""
+"""Streamlit 各页面视图。每个函数就是一个独立页面，由 app.py 路由。"""
 from __future__ import annotations
 
 import io
@@ -150,7 +150,7 @@ def page_intro() -> None:
                 f'{text}</div></div>',
                 unsafe_allow_html=True,
             )
-    st.caption("交付物：Streamlit 应用（本页）· Power BI 四页看板 · PDF 分析报告 · 自动化测试 47 条")
+    st.caption("交付物：Streamlit 应用（本页）· Power BI 四页看板 · PDF 分析报告 · 自动化测试 51 条")
 
 
 # --------------------------------------------------------------------------- 2

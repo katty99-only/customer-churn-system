@@ -273,3 +273,65 @@ def test_report_artifacts_exist():
         "口径字典已过期：改了口径请重跑 python -m scripts.build_metrics_dictionary"
 
 
+# ---------------------------------------------------------------- Power BI 看板
+
+PBIP = ROOT / "powerbi" / "pbip"
+PBIP_PAGES = PBIP / "churn_dashboard.Report" / "definition" / "pages"
+PBIP_TMDL = PBIP / "churn_dashboard.SemanticModel" / "definition" / "tables" / "churn_clean.tmdl"
+PBIX = ROOT / "powerbi" / "churn_dashboard.pbix"
+PBI_EVIDENCE = ROOT / "reports" / "powerbi"
+
+
+def test_pbip_report_has_four_pages():
+    """PBIP 报表必须是 4 页、每页都有视觉对象（防止生成器退化成空页）。"""
+    pages = json.loads(_read(PBIP_PAGES / "pages.json"))
+    ids = pages["pageOrder"]
+    assert len(ids) == 4, f"PBIP 报表页数应为 4，实际 {len(ids)}"
+    assert pages["activePageName"] == ids[0]
+    for pid in ids:
+        page = json.loads(_read(PBIP_PAGES / pid / "page.json"))
+        assert page["displayName"].strip(), "页面缺少中文标题"
+        visuals = list((PBIP_PAGES / pid / "visuals").glob("*/visual.json"))
+        assert len(visuals) >= 4, f"{page['displayName']} 只有 {len(visuals)} 个视觉对象"
+
+
+def test_pbip_measures_resolve_to_tmdl():
+    """PBIP 视觉对象引用的度量必须都在 TMDL 里定义，否则打开就是空图。"""
+    tmdl = _read(PBIP_TMDL)
+    measures = set(re.findall(r"^\tmeasure ([^=]+?) =", tmdl, re.M))
+    assert {"客户总数", "流失客户数", "流失率", "月度收入", "流失月费", "ARPU"} <= measures
+    assert len(measures) >= 20, f"TMDL 度量只有 {len(measures)} 条"
+
+    props: set[str] = set()
+    for vf in PBIP_PAGES.glob("*/visuals/*/visual.json"):
+        props |= set(re.findall(r'"Property":\s*"([^"]+)"', _read(vf)))
+    used = {p for p in props if p in measures}
+    assert len(used) >= 10, f"视觉对象实际只用到 {len(used)} 条度量，看板可能没接上模型"
+
+
+def test_dax_library_generated_from_same_source():
+    """powerbi/measures.dax 必须由 build_pbip 生成，不能手写另一套命名。
+
+    历史坑：这份文件曾手写成「流失客户月度收入 / A-高价值」，而模型里叫
+    「流失月费 / A 高价值」，照抄进 Power BI 直接报找不到列。
+    """
+    from scripts.build_pbip import dax_text
+
+    path = ROOT / "powerbi" / "measures.dax"
+    assert path.exists(), "缺少 powerbi/measures.dax"
+    assert _read(path) == dax_text(), \
+        "measures.dax 已过期：请跑 python -m scripts.build_pbip --model 重新生成"
+
+
+def test_pbi_deliverables_exist():
+    """pbix / pbit / pdf / 四页截图都要在，且 pbix 明显是 4 页版（体积 > 380KB）。"""
+    for name in ("churn_dashboard.pbix", "churn_dashboard_4pages.pbit"):
+        path = ROOT / "powerbi" / name
+        assert path.exists(), f"缺少 {name}"
+    assert PBIX.stat().st_size > 380_000, "pbix 体积异常，可能还是单页旧版"
+    pdf = PBI_EVIDENCE / "churn_dashboard_4pages.pdf"
+    assert pdf.exists() and pdf.stat().st_size > 300_000
+    pngs = sorted(p for p in PBI_EVIDENCE.glob("page*_*.png") if p.name != "page1_当前状态_20261218.png")
+    assert len(pngs) >= 4, f"四页截图不足：{[p.name for p in pngs]}"
+
+

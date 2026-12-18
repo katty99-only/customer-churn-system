@@ -153,6 +153,42 @@ def step_artifacts() -> None:
     except Exception as exc:  # noqa: BLE001
         checks.append(("Power BI 施工物", False, f"校验失败 {type(exc).__name__}"))
 
+    # Power BI 看板：pbip 文本工程必须真的是 4 页、且视觉对象引用的度量都存在
+    try:
+        import json
+
+        pbip = ROOT / "powerbi" / "pbip"
+        pages_dir = pbip / "churn_dashboard.Report" / "definition" / "pages"
+        pages_json = json.loads((pages_dir / "pages.json").read_text(encoding="utf-8"))
+        page_ids = pages_json["pageOrder"]
+        visuals = 0
+        for pid in page_ids:
+            visuals += len(list((pages_dir / pid / "visuals").glob("*/visual.json")))
+        tmdl = (pbip / "churn_dashboard.SemanticModel" / "definition" / "tables"
+                / "churn_clean.tmdl").read_text(encoding="utf-8")
+        measures = set(re.findall(r"^\tmeasure ([^=]+?) =", tmdl, re.M))
+        referenced: set[str] = set()
+        for vf in pages_dir.glob("*/visuals/*/visual.json"):
+            referenced |= set(re.findall(r'"Property":\s*"([^"]+)"', vf.read_text(encoding="utf-8")))
+        used_measures = {m for m in referenced if m in measures}
+        pbix = ROOT / "powerbi" / "churn_dashboard.pbix"
+        ok_pbip = (
+            len(page_ids) == 4
+            and visuals >= 25
+            and {"流失率", "月度收入", "A层流失率"} <= measures
+            and len(used_measures) >= 10
+            and pbix.exists()
+            and pbix.stat().st_size > 400_000
+        )
+        checks.append((
+            "Power BI 看板",
+            ok_pbip,
+            f"{len(page_ids)} 页 / {visuals} 个视觉对象 / {len(measures)} 条度量 / "
+            f"pbix {pbix.stat().st_size // 1024 if pbix.exists() else 0} KB",
+        ))
+    except Exception as exc:  # noqa: BLE001
+        checks.append(("Power BI 看板", False, f"校验失败 {type(exc).__name__}"))
+
     bad = [name for name, ok, _ in checks if not ok]
     detail = "；".join(f"{name} {info}" for name, ok, info in checks if ok)
     rows.append(("产物体检", "通过" if not bad else "失败", detail or "全部缺失",

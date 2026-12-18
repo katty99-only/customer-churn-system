@@ -1,0 +1,271 @@
+table churn_clean
+
+	lineageTag: e80cb9e4-3822-49aa-8cc8-2e3b78d727c8
+
+	measure 客户数 = FORMAT(COUNTROWS('churn_clean'),"#,##0")
+		lineageTag: 8a5311e3-4a8f-4c81-b2e6-80f505e9b626
+
+	column customerID
+		dataType: string
+		lineageTag: 24c4901a-4ef9-44aa-a822-27abca95b143
+		summarizeBy: none
+		sourceColumn: customerID
+
+		annotation SummarizationSetBy = Automatic
+
+	column gender
+		dataType: string
+		lineageTag: 184555e7-25b9-453f-9230-779e07d76cd6
+		summarizeBy: none
+		sourceColumn: gender
+
+		annotation SummarizationSetBy = Automatic
+
+	column SeniorCitizen
+		dataType: int64
+		formatString: 0
+		lineageTag: df1c3fcf-82d9-40d7-95e4-192521d72d2f
+		summarizeBy: sum
+		sourceColumn: SeniorCitizen
+
+		annotation SummarizationSetBy = Automatic
+
+	column SeniorCitizen_label
+		dataType: string
+		lineageTag: ee77ed19-1165-42bc-b110-be2a40d2b7d4
+		summarizeBy: none
+		sourceColumn: SeniorCitizen_label
+
+		annotation SummarizationSetBy = Automatic
+
+	column Partner
+		dataType: string
+		lineageTag: b8c1770d-dae0-4d49-b600-bab47614b5a7
+		summarizeBy: none
+		sourceColumn: Partner
+
+		annotation SummarizationSetBy = Automatic
+
+	column Dependents
+		dataType: string
+		lineageTag: 08034822-1c1c-42e8-8cea-763eb036ed1a
+		summarizeBy: none
+		sourceColumn: Dependents
+
+		annotation SummarizationSetBy = Automatic
+
+	column tenure
+		dataType: int64
+		formatString: 0
+		lineageTag: e9fe8f56-3005-424e-9343-a5e2f38f20d7
+		summarizeBy: sum
+		sourceColumn: tenure
+
+		annotation SummarizationSetBy = Automatic
+
+	column TenureBucket
+		dataType: string
+		lineageTag: 7cdfec45-6d9e-45f1-9a76-75277b27a95a
+		summarizeBy: none
+		sourceColumn: TenureBucket
+
+		annotation SummarizationSetBy = Automatic
+
+	column Contract
+		dataType: string
+		lineageTag: a51cae31-2659-43c1-afa9-4bf9fa2c971a
+		summarizeBy: none
+		sourceColumn: Contract
+
+		annotation SummarizationSetBy = Automatic
+
+	column ContractMonths
+		dataType: int64
+		formatString: 0
+		lineageTag: 78af8fc5-95e3-4d2e-911b-3dea79a3a4bf
+		summarizeBy: sum
+		sourceColumn: ContractMonths
+
+		annotation SummarizationSetBy = Automatic
+
+	column PaperlessBilling
+		dataType: string
+		lineageTag: 3b677665-ce95-42b6-ab59-9a66e063db88
+		summarizeBy: none
+		sourceColumn: PaperlessBilling
+
+		annotation SummarizationSetBy = Automatic
+
+	column PaymentMethod
+		dataType: string
+		lineageTag: 045a2c96-72c9-4849-aa35-879de15ead23
+		summarizeBy: none
+		sourceColumn: PaymentMethod
+
+		annotation SummarizationSetBy = Automatic
+
+	column PhoneService
+		dataType: string
+		lineageTag: 700ee984-ae3b-4cfe-96e8-4dca5ea40532
+		summarizeBy: none
+		sourceColumn: PhoneService
+
+		annotation SummarizationSetBy = Automatic
+
+	column MultipleLines
+		dataType: string
+		lineageTag: 76b302f6-3cd8-4663-8541-60948d7b0733
+		summarizeBy: none
+		sourceColumn: MultipleLines
+
+		annotation SummarizationSetBy = Automatic
+
+	column InternetService
+		dataType: string
+		lineageTag: e936a44f-e43a-4b99-ac56-788e64128ff6
+		summarizeBy: none
+		sourceColumn: InternetService
+
+		annotation SummarizationSetBy = Automatic
+
+	column HasInternet
+		dataType: int64
+		formatString: 0
+		lineageTag: a1ea1b4a-69f2-4d5a-bc87-a67f6be60399
+		summarizeBy: sum
+		sourceColumn: HasInternet
+
+		annotation SummarizationSetBy = Automatic
+
+	column OnlineSecurity
+		dataType: string
+		lineageTag: d26be800-85e7-4d44-a8c6-57470b8ee9b1
+		summarizeBy: none
+		sourceColumn: OnlineSecurity
+
+		annotation SummarizationSetBy = Automatic
+
+	column OnlineBackup
+		dataType: string
+		lineageTag: 27c7715d-4655-400f-95c9-0f3f60fa3779
+		summarizeBy: none
+		sourceColumn: OnlineBackup
+
+		annotation SummarizationSetBy = Automatic
+
+	column DeviceProtection
+		dataType: string
+		lineageTag: aee15101-7cf9-409f-b9a8-5fb90c78c3c0
+		summarizeBy: none
+		sourceColumn: DeviceProtection
+
+		annotation SummarizationSetBy = Automatic
+
+	column TechSupport
+		dataType: string
+		lineageTag: 9bb17457-4d57-4e1d-a1e7-ccd0bb96d771
+		summarizeBy: none
+		sourceColumn: TechSupport
+
+		annotation SummarizationSetBy = Automatic
+
+	column StreamingTV
+		dataType: string
+		lineageTag: 46b72045-a855-4d62-9a5b-63a08f6443a1
+		summarizeBy: none
+		sourceColumn: StreamingTV
+
+		annotation SummarizationSetBy = Automatic
+
+	column StreamingMovies
+		dataType: string
+		lineageTag: 54bacf8f-f40c-40a5-b072-f67bc09eb73c
+		summarizeBy: none
+		sourceColumn: StreamingMovies
+
+		annotation SummarizationSetBy = Automatic
+
+	column ServiceCount
+		dataType: int64
+		formatString: 0
+		lineageTag: e120d1c1-2d96-4a59-9ad3-b626e4470ea7
+		summarizeBy: sum
+		sourceColumn: ServiceCount
+
+		annotation SummarizationSetBy = Automatic
+
+	column MonthlyCharges
+		dataType: double
+		lineageTag: 3504056a-06f1-414e-bcf5-b997d4d75fb7
+		summarizeBy: sum
+		sourceColumn: MonthlyCharges
+
+		annotation SummarizationSetBy = Automatic
+
+		annotation PBI_FormatHint = {"isGeneralNumber":true}
+
+	column MonthlyBucket
+		dataType: string
+		lineageTag: 9b461a47-5fcc-4766-bd6e-351da4ad1645
+		summarizeBy: none
+		sourceColumn: MonthlyBucket
+
+		annotation SummarizationSetBy = Automatic
+
+	column TotalCharges
+		dataType: double
+		lineageTag: 1f73ade0-445f-4c99-bb13-61522197f644
+		summarizeBy: sum
+		sourceColumn: TotalCharges
+
+		annotation SummarizationSetBy = Automatic
+
+		annotation PBI_FormatHint = {"isGeneralNumber":true}
+
+	column AvgMonthlyValue
+		dataType: double
+		lineageTag: 184cb7f9-8c96-428f-be15-623ca9c5b853
+		summarizeBy: sum
+		sourceColumn: AvgMonthlyValue
+
+		annotation SummarizationSetBy = Automatic
+
+		annotation PBI_FormatHint = {"isGeneralNumber":true}
+
+	column IsNewCustomer
+		dataType: int64
+		formatString: 0
+		lineageTag: 5c2cfdad-a09a-4b1a-b8e1-9d8ee5c4ebb2
+		summarizeBy: sum
+		sourceColumn: IsNewCustomer
+
+		annotation SummarizationSetBy = Automatic
+
+	column Churn
+		dataType: string
+		lineageTag: af447c2e-643a-47b2-a2a9-9cb6297ab8b6
+		summarizeBy: none
+		sourceColumn: Churn
+
+		annotation SummarizationSetBy = Automatic
+
+	column ChurnFlag
+		dataType: int64
+		formatString: 0
+		lineageTag: e7758fd6-4a1f-4f97-a780-55980a0b2dfd
+		summarizeBy: sum
+		sourceColumn: ChurnFlag
+
+		annotation SummarizationSetBy = Automatic
+
+	partition churn_clean = m
+		mode: import
+		source =
+				let
+				    源 = Csv.Document(File.Contents("D:\项目制作\customer-churn-system\data\processed\churn_clean.csv"),[Delimiter=",", Columns=30, Encoding=65001, QuoteStyle=QuoteStyle.None]),
+				    提升的标题 = Table.PromoteHeaders(源, [PromoteAllScalars=true]),
+				    更改的类型 = Table.TransformColumnTypes(提升的标题,{{"customerID", type text}, {"gender", type text}, {"SeniorCitizen", Int64.Type}, {"SeniorCitizen_label", type text}, {"Partner", type text}, {"Dependents", type text}, {"tenure", Int64.Type}, {"TenureBucket", type text}, {"Contract", type text}, {"ContractMonths", Int64.Type}, {"PaperlessBilling", type text}, {"PaymentMethod", type text}, {"PhoneService", type text}, {"MultipleLines", type text}, {"InternetService", type text}, {"HasInternet", Int64.Type}, {"OnlineSecurity", type text}, {"OnlineBackup", type text}, {"DeviceProtection", type text}, {"TechSupport", type text}, {"StreamingTV", type text}, {"StreamingMovies", type text}, {"ServiceCount", Int64.Type}, {"MonthlyCharges", type number}, {"MonthlyBucket", type text}, {"TotalCharges", type number}, {"AvgMonthlyValue", type number}, {"IsNewCustomer", Int64.Type}, {"Churn", type text}, {"ChurnFlag", Int64.Type}})
+				in
+				    更改的类型
+
+	annotation PBI_ResultType = Table
