@@ -1,0 +1,117 @@
+{
+  "model_name": "GradientBoosting",
+  "estimator": "GradientBoosting",
+  "use_smote": false,
+  "threshold": 0.36919932015705365,
+  "features": [
+    "tenure",
+    "MonthlyCharges",
+    "TotalCharges",
+    "ServiceCount",
+    "SeniorCitizen",
+    "HasInternet",
+    "gender",
+    "Partner",
+    "Dependents",
+    "PhoneService",
+    "MultipleLines",
+    "InternetService",
+    "OnlineSecurity",
+    "OnlineBackup",
+    "DeviceProtection",
+    "TechSupport",
+    "StreamingTV",
+    "StreamingMovies",
+    "Contract",
+    "PaperlessBilling",
+    "PaymentMethod"
+  ],
+  "numeric_features": [
+    "tenure",
+    "MonthlyCharges",
+    "TotalCharges",
+    "ServiceCount",
+    "SeniorCitizen",
+    "HasInternet",
+    "gender",
+    "Partner",
+    "Dependents",
+    "PhoneService",
+    "MultipleLines",
+    "InternetService",
+    "OnlineSecurity",
+    "OnlineBackup",
+    "DeviceProtection",
+    "TechSupport",
+    "StreamingTV",
+    "StreamingMovies",
+    "Contract",
+    "PaperlessBilling",
+    "PaymentMethod"
+  ],
+  "train_size": 5634,
+  "test_size": 1409,
+  "train_churn_rate": 0.2653532126375577,
+  "test_churn_rate": 0.2654364797728886,
+  "random_state": 42,
+  "cv_folds": 5,
+  "selection_metric": "CV PR-AUC",
+  "cv_scores": {
+    "GradientBoosting": {
+      "CV_ROC_AUC": 0.8481786352349501,
+      "CV_PR_AUC": 0.6673190747895477,
+      "CV_F1(最优阈值)": 0.6382050483016516,
+      "阈值": 0.36919932015705365,
+      "训练耗时(s)": 5.4
+    },
+    "GradientBoosting+SMOTE": {
+      "CV_ROC_AUC": 0.8456513254700173,
+      "CV_PR_AUC": 0.6575486932006478,
+      "CV_F1(最优阈值)": 0.6374434389140271,
+      "阈值": 0.4084429926521169,
+      "训练耗时(s)": 8.7
+    },
+    "LogisticRegression": {
+      "CV_ROC_AUC": 0.8455306849520954,
+      "CV_PR_AUC": 0.6569927069047493,
+      "CV_F1(最优阈值)": 0.6377929397804807,
+      "阈值": 0.6013072027218491,
+      "训练耗时(s)": 19.0
+    },
+    "LogisticRegression+SMOTE": {
+      "CV_ROC_AUC": 0.8445531169776682,
+      "CV_PR_AUC": 0.6562620807166171,
+      "CV_F1(最优阈值)": 0.6380952380952382,
+      "阈值": 0.5404653775724758,
+      "训练耗时(s)": 11.9
+    },
+    "RandomForest": {
+      "CV_ROC_AUC": 0.8449209372305688,
+      "CV_PR_AUC": 0.6538734168168894,
+      "CV_F1(最优阈值)": 0.6360107494774561,
+      "阈值": 0.5304609680241194,
+      "训练耗时(s)": 5.2
+    },
+    "RandomForest+SMOTE": {
+      "CV_ROC_AUC": 0.8417534165992625,
+      "CV_PR_AUC": 0.6411046381244638,
+      "CV_F1(最优阈值)": 0.6363906203621252,
+      "阈值": 0.48502433346775475,
+      "训练耗时(s)": 7.9
+    },
+    "DecisionTree": {
+      "CV_ROC_AUC": 0.8308910833486187,
+      "CV_PR_AUC": 0.6259808301616132,
+      "CV_F1(最优阈值)": 0.6207093821510298,
+      "阈值": 0.6022944550669213,
+      "训练耗时(s)": 10.1
+    },
+    "DecisionTree+SMOTE": {
+      "CV_ROC_AUC": 0.8255975261017436,
+      "CV_PR_AUC": 0.5940667848457805,
+      "CV_F1(最优阈值)": 0.6175278622087133,
+      "阈值": 0.4117647058823529,
+      "训练耗时(s)": 9.5
+    }
+  }
+}

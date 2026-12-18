@@ -5,7 +5,7 @@
 
 **项目路径**：`D:\项目制作\customer-churn-system`
 **启动日期**：2026-12-18
-**当前阶段**：阶段一已完成（待验收） → 准备进入阶段二
+**当前阶段**：阶段五已完成（模型已训练、测试集评估通过） → 准备进入阶段六（Power BI 看板）
 
 ---
 
@@ -38,10 +38,10 @@ sqlalchemy 2.0.36  pymysql 1.1.1      streamlit 1.40.1
 | 阶段 | 内容 | 状态 | 验收证据 |
 |---|---|---|---|
 | 一 | 环境搭建 + 数据获取 + 数据体检 | ✅ 完成 | `reports/docs/phase1_acceptance.md`、`reports/docs/raw_data_profile.md` |
-| 二 | 数据清洗与预处理 | ⬜ 未开始 | — |
-| 三 | MySQL 数据库建设 + SQL 分析 | ⬜ 未开始 | — |
-| 四 | Python 探索性分析（EDA + 分群） | ⬜ 未开始 | — |
-| 五 | 机器学习流失预测 | ⬜ 未开始 | — |
+| 二 | 数据清洗与预处理 | ✅ 完成 | `data/processed/churn_clean.csv`（7,043×30，两次运行 SHA 一致）、`reports/docs/data_quality_report.md` |
+| 三 | MySQL 数据库建设 + SQL 分析 | ✅ 完成 | 四表各 7,043 行、24 条 SQL 全部执行成功、`reports/docs/sql_analysis_report.md` |
+| 四 | Python 探索性分析（EDA + 分群） | ✅ 完成 | 11 张图、`reports/docs/eda_summary.md`、`notebooks/exploratory_analysis.ipynb`（已执行） |
+| 五 | 机器学习流失预测 | ✅ 完成 | 8 组配置交叉验证、`models/churn_model.pkl`、`reports/docs/model_evaluation_report.md`、`notebooks/churn_prediction.ipynb`（已执行） |
 | 六 | Power BI 看板 | ⬜ 未开始 | — |
 | 七 | Streamlit 交互系统 | ⬜ 未开始 | — |
 | 八 | 业务分析报告 | ⬜ 未开始 | — |
@@ -123,21 +123,73 @@ sqlalchemy 2.0.36  pymysql 1.1.1      streamlit 1.40.1
 
 ---
 
-## 四、遗留问题与决策记录
+## 五、阶段二 ~ 五 完成记录（实测）
+
+### 5.1 阶段二 数据清洗
+
+| 项 | 结果 |
+|---|---|
+| 输出 | `data/processed/churn_clean.csv`，7,043 × 30，utf-8-sig |
+| SHA-256 | `2220C606BBE13DEA9A318372BF4DC8292D7D68771B9CDD69A19BA6E2AA79982D`（连跑两次完全一致） |
+| 原始文件 | SHA 保持不变（脚本只读） |
+| 关键处理 | 11 条 TotalCharges 空白（tenure=0）按业务定义为 0 并留痕；派生 IsNewCustomer / AvgMonthlyValue / ServiceCount / HasInternet / TenureBucket / MonthlyBucket / ContractMonths |
+| 审计 | `logs/cleaning_audit.json`、`reports/docs/data_quality_report.md` |
+
+### 5.2 阶段三 MySQL + SQL
+
+| 项 | 结果 |
+|---|---|
+| 库 / 表 | `churn_analytics`：customers / services / billing / churn_labels（各 7,043 行，外键+CHECK 约束）+ 视图 `v_customer_360` |
+| 应用账号 | `churn_app` / 密码见 `src/config.py` 默认值（可环境变量覆盖） |
+| SQL 脚本 | `02_customer_analysis.sql`（11 条）、`03_churn_analysis.sql`（13 条），共 24 条全部执行成功 |
+| 交叉核对 | 累计费用 16,056,168.70、月费合计 456,116.60、流失 1,869，与 pandas 完全一致 |
+| 输出 | `reports/sql_results/*.csv`（24 个）、`reports/docs/sql_analysis_report.md`、`logs/sql_execution.log` |
+
+> 踩坑：pandas `read_sql` 会把 SQL 交给 pymysql 做 `%` 格式化，遇 `%` 报 `unsupported format character`。
+> 解决：自写 `query_df()` 用原生游标执行，不走参数格式化。
+
+### 5.3 阶段四 EDA
+
+| 项 | 结果 |
+|---|---|
+| 图表 | `reports/figures/01`~`11`（11 张，中文标注，已目视核验关键 4 张） |
+| 报告 | `reports/docs/eda_summary.md`、`logs/eda_facts.json` |
+| Notebook | `notebooks/exploratory_analysis.ipynb`（nbconvert 实际执行，输出已写回） |
+| 自审修复 | ① `annotate_bars` 竖柱误取宽度导致全部标注成 0.8% → 改取高度；② 三子图挤压 → tight_layout + wspace |
+| 主动改进 | 轮廓系数最优仅 k=2（等价"新/老客户"）业务价值低 → 同时输出 k=4 业务分群，并在文档说明"轮廓系数衡量簇内紧凑度，不衡量商业可用性" |
+
+### 5.4 阶段五 机器学习
+
+| 项 | 结果 |
+|---|---|
+| 切分 | 80/20 分层，训练 5,634 / 测试 1,409，流失率均 26.54%，`test_ids.json` 固化 |
+| 对比 | 4 模型 × 有/无 SMOTE = 8 组，5 折 OOF 交叉验证，按 **CV PR-AUC** 择优 |
+| 最优模型 | **GradientBoosting**（PR-AUC 0.6673），阈值 0.369 由训练集 OOF 的 F1 最优点确定 |
+| 测试集成绩 | ROC-AUC 0.8432 / PR-AUC 0.6596 / 精确率 0.5664 / **召回率 0.6845** / F1 0.6199 / 特异度 0.8106 / Brier 0.1363 |
+| 业务换算 | 触达 452 人（32.1%）命中 256 人；TP 月费 19,434.80，捕获率 71.4%；按 30% 挽留率年化可挽回约 69,965 |
+| 十分位 | D1 流失率 77.30%（2.91 倍提升），D1~D4 累计捕获 78.1% |
+| 解释性 | SHAP 全局 Top5：Contract_Month-to-month、tenure、OnlineSecurity_No、InternetService_Fiber optic、TechSupport_No |
+| 交付 | `models/churn_model.pkl`、`model_meta.json`、`eval_metrics.json`、`reports/model_comparison.csv`、`model_metrics.csv`、`lift_by_decile.csv`、`feature_importance.csv`、`reports/figures/12`~`17`、`reports/docs/model_evaluation_report.md`、`notebooks/churn_prediction.ipynb` |
+| 自审修复 | ① `revenue_capture` 误把 FP 月费算入分子，出现 126.5% 的荒谬值 → 改为仅 TP；② notebook SHAP 图未内联 → 改 `display(Image(...))` |
+
+---
+
+## 六、遗留问题与决策记录
 
 | 编号 | 问题 | 决策 | 状态 |
 |---|---|---|---|
 | D-01 | 系统无 MySQL | 用 MySQL 8.0.28 便携版，装于 `D:\mysql_churn`（ASCII 路径），端口 3307，不注册系统服务 | ✅ 已完成并连通 |
 | D-02 | 系统无 Power BI Desktop | 静默安装官方 x64 版到 `D:\PowerBI`（参数 `INSTALLLOCATION`），缓存用 junction 迁到 D 盘 | ✅ 已完成并启动验证 |
-| D-03 | TotalCharges 11 个空值 | 判定为业务合理缺失（tenure=0 新客户），阶段二填充 0 并留痕 | 已决策 |
-| D-04 | 6 个服务字段含 "No internet service" | 保留原值做业务分析；建模时做两套编码（合并 No / 保留三态）对比 | 已决策 |
-| D-05 | 无 RFM 所需字段 | 客户分群改为「价值 M + 生命周期 L」二维分层，禁止称标准 RFM | 已决策 |
+| D-03 | TotalCharges 11 个空值 | 判定为业务合理缺失（tenure=0 新客户），阶段二填充 0 并留痕 | ✅ 已完成 |
+| D-04 | 6 个服务字段含 "No internet service" | 保留原值做业务分析；建模统一入 OneHot，不做合并 | ✅ 已完成 |
+| D-05 | 无 RFM 所需字段 | 客户分群改为「价值 M + 生命周期 L」二维分层，禁止称标准 RFM | ✅ 已完成 |
+| D-06 | joblib 并行崩溃 `UnicodeEncodeError: 'ascii'` | 根因：memmapping 临时目录路径含中文。解决：设 `JOBLIB_TEMP_FOLDER=D:\churn_tmp`（纯 ASCII）；运行 Python 前统一 `$env:TEMP="D:\churn_tmp"` | ✅ 已解决 |
 
 ---
 
-## 五、下一步（阶段二）
+## 七、下一步（阶段六：Power BI 看板）
 
-1. 编写 `src/data/load_data.py`（统一数据入口，保证只读原始文件）。
-2. 编写 `data_cleaning.py`：TotalCharges 转数值、tenure=0 处理、类型统一、类别标准化、异常值校验。
-3. 输出 `data/processed/churn_clean.csv` 与 `reports/docs/data_quality_report.md`（含清洗前后对比）。
-4. 验证脚本可重复执行且不修改原始数据（用 SHA-256 前后比对）。
+1. 用 `churn_app` 账号连 `churn_analytics`（127.0.0.1:3307），导入 `v_customer_360` 与四张表。
+2. 建四页看板：经营总览 / 客户结构 / 流失归因 / 风险名单。
+3. 关键 DAX：流失率、客户数、月费、同比环比、风险分层。
+4. 导出 `.pbix` + 每页截图 + 指标口径说明 `reports/docs/powerbi_metrics.md`。

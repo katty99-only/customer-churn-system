@@ -1,0 +1,19 @@
+﻿服务项,是否开通,客户数,流失率百分比
+DeviceProtection,No,3095,39.13
+DeviceProtection,Yes,2422,22.50
+DeviceProtection,No internet service,1526,7.40
+OnlineBackup,No,3088,39.93
+OnlineBackup,Yes,2429,21.53
+OnlineBackup,No internet service,1526,7.40
+OnlineSecurity,No,3498,41.77
+OnlineSecurity,Yes,2019,14.61
+OnlineSecurity,No internet service,1526,7.40
+StreamingMovies,No,2785,33.68
+StreamingMovies,Yes,2732,29.94
+StreamingMovies,No internet service,1526,7.40
+StreamingTV,No,2810,33.52
+StreamingTV,Yes,2707,30.07
+StreamingTV,No internet service,1526,7.40
+TechSupport,No,3473,41.64
+TechSupport,Yes,2044,15.17
+TechSupport,No internet service,1526,7.40
