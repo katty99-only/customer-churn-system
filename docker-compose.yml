@@ -1,0 +1,25 @@
+# 一条命令起应用：docker compose up -d --build
+# 起来后访问 http://localhost:8501（健康检查 /_stcore/health 返回 ok）
+services:
+  app:
+    build:
+      context: .
+      dockerfile: Dockerfile
+    image: churn-app:latest
+    container_name: churn-app
+    ports:
+      - "8501:8501"
+    environment:
+      TZ: Asia/Shanghai
+      # 不配数据库就用 CSV 兜底；要用库就解开下面几行并保证网络可达
+      # CHURN_DB_HOST: mysql
+      # CHURN_DB_PORT: "3306"
+      # CHURN_DB_USER: churn_app
+      # CHURN_DB_PASSWORD: Churn@2026
+    restart: unless-stopped
+    healthcheck:
+      test: ["CMD", "python", "-c", "import urllib.request,sys; sys.exit(0 if urllib.request.urlopen('http://127.0.0.1:8501/_stcore/health', timeout=3).status==200 else 1)"]
+      interval: 30s
+      timeout: 5s
+      retries: 3
+      start_period: 40s

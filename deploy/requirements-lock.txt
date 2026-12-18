@@ -1,0 +1,15 @@
+# 运行时依赖（锁定到本项目实测通过的版本）
+# 生成方式：pip freeze 后只保留应用真正 import 的包及其直接依赖
+# 实测环境：Windows 11 / Python 3.11.5，pytest 60 条全绿、冒烟 8/8
+
+streamlit==1.40.1
+pandas==2.2.3
+numpy==1.26.4
+scikit-learn==1.5.2
+joblib==1.4.2
+shap==0.46.0
+matplotlib==3.9.2
+openpyxl==3.1.5
+plotly==5.24.1
+PyMySQL==1.1.1
+SQLAlchemy==2.0.36

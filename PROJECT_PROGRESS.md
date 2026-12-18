@@ -541,6 +541,20 @@ sqlalchemy 2.0.36  pymysql 1.1.1      streamlit 1.40.1
 | 用例 | 新增 `tests/test_08_explain.py` 8 条，52 → **60** 全绿；`test_07` 的"文档条数=实际收集数"断言同步把 README / demo_script / architecture / interview_qa / resume_bullets / 架构图 改成 60 |
 | 明确没做 | 没做 SHAP 交互图（force plot 在 Streamlit 里渲染不稳），只做静态条形图 + 文字主因；没做批量解释的缓存（12.5s 每次重算，量级可接受，真要上生产再加 parquet 缓存） |
 
+### 10.22 演示视频 + 可部署包（2026-12-18 深夜）
+
+| 项 | 内容 |
+|---|---|
+| 演示视频 | `reports/demo/客户流失分析系统_演示视频.mp4`：1920×1080 / 25fps / 2 分 58 秒 / 4.9 MB / H.264+AAC，10 幕（封面→概览→画像→分群→单客户→名单主因→ROI→模型→Power BI→架构），TTS 旁白 + 底部字幕 |
+| 视频可复现 | `scripts/build_demo_video.py`（帧 + 合成一体，ffmpeg 走 `imageio-ffmpeg` 自带二进制，不污染 PATH）+ `reports/demo/scenes.json`（每幕时长/字幕/旁白文件）+ `reports/demo/vo/*.mp3`（10 段旁白，1.2 MB） |
+| 画面来源 | 全部真实产物：Streamlit 七页截图（`scripts/ui_shot.py` 现截）、风险名单前 6 行由 xlsx 现渲染、Power BI page1/page3 导出 PNG、架构图。没有一张示意图 |
+| 部署：依赖锁定 | `deploy/requirements-lock.txt`（streamlit 1.40.1 / pandas 2.2.3 / numpy 1.26.4 / scikit-learn 1.5.2 / shap 0.46.0 等 11 个包） |
+| 部署：容器化 | `Dockerfile`（python:3.11-slim + libgomp1 + fonts-noto-cjk，HEALTHCHECK 打 `/_stcore/health`）、`docker-compose.yml`、`.dockerignore` |
+| 部署：公开链接 | `scripts/start_tunnel.ps1`（cloudflared 快速隧道）+ `docs/deploy.md` 四种跑法与验收清单 |
+| 为云端做的取舍 | 把 `data/processed/churn_clean.csv`（1.33 MB）与 `models/churn_model.pkl`（378 KB）从 gitignore 里放出并入库——云端 clone 下来没有 CSV 就跑不出图；原始 `data/raw` 仍不入库 |
+| 实测 | `verify_all` 四关全过：数据指纹 ok / pytest **60 条 60 通过**（47.9s）/ 冒烟 8/8 / 产物体检 PDF 10 页、pbix 4 页 33 视觉对象 25 度量；视频抽帧核对 6 处、音轨 mean -20.2 dB / max -1.5 dB |
+| 明确没做 | Docker 镜像**未实跑**（本机没装 Docker Desktop）；Streamlit Cloud 需用户自己的 GitHub 授权，我只把仓库侧条件补齐；隧道地址是临时随机域名，进程关就失效 |
+
 ### 10.5 下一步（可选，非阻塞）
 
 1. ~~Power BI 第 1 页 KPI 卡换装 → 第 2~4 页视觉对象~~（已于 10.20 完成，看板四页交付）。

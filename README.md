@@ -140,6 +140,7 @@ powershell -File scripts\start_app.ps1
 | 预算—收益测算器（边际收益定触达量） | `src/app/roi.py`、业务建议页第五节 | ✅ 可调预算/成本/挽留率，输出建议触达量与 ROI |
 | 面试材料 | `docs/interview_qa.md`、`docs/resume_bullets.md`、`docs/demo_script.md` | ✅ |
 | 演示视频（2 分 58 秒，含旁白） | `reports/demo/客户流失分析系统_演示视频.mp4`、`docs/demo_video.md` | ✅ `python -m scripts.build_demo_video` 可重出 |
+| 可部署包（Docker / 云端 / 隧道） | `Dockerfile`、`docker-compose.yml`、`deploy/requirements-lock.txt`、`docs/deploy.md` | ✅ 本地与隧道已验证；Docker 文件齐全但本机无 Docker 未实跑 |
 
 ---
 

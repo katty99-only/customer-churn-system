@@ -1,0 +1,24 @@
+# 构建上下文瘦身：镜像里只需要代码 + 已清洗数据 + 模型 + 静态图
+.venv
+.git
+.gitignore
+.tools
+.cache
+__pycache__
+*.py[cod]
+.pytest_cache
+.ipynb_checkpoints
+
+# 原始数据不入镜像（只读留存，镜像用清洗后的宽表）
+data/raw
+
+# 报告与演示的中间产物/大文件
+reports/demo/.build
+reports/docs
+reports/ui_preview/08_移动端_业务建议.png
+powerbi
+docs
+
+# 日志
+logs
+*.log
