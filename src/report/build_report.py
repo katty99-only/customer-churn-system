@@ -507,6 +507,7 @@ def build() -> Path:
         ["交互系统", "Streamlit 七页应用（src/app）"],
         ["运营风险名单（7,043 行）", "reports/risk_list/客户流失风险名单.xlsx ／ .csv"],
         ["自动化测试报告（pytest 全绿）", "reports/docs/test_report.md"],
+        ["指标口径字典（脚本生成，测试校验）", "docs/metrics_dictionary.md"],
         ["架构图", "reports/figures/00_architecture.png"],
         ["面试与演示材料", "docs/interview_qa.md、docs/demo_script.md、docs/resume_bullets.md"],
         ["本报告", "reports/客户流失分析报告.pdf"],
