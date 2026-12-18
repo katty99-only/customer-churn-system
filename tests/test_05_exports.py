@@ -53,6 +53,11 @@ def test_workbook_has_three_sheets(scored, meta):
     assert ws.max_row == len(scored) + 1  # 含表头
     assert ws.freeze_panes == "A2"
     assert wb["口径说明"].max_row >= 8
+    # 口径说明是给业务方直接看的纯文本，混进 markdown/HTML 标签会原样显示出来
+    for row in wb["口径说明"].iter_rows(values_only=True):
+        for cell in row:
+            assert "<b>" not in str(cell) and "</b>" not in str(cell), \
+                f"口径说明带标签：{cell}"
 
 
 def test_csv_is_excel_friendly(scored):
