@@ -8,7 +8,7 @@
 | A. 本地 `.venv` + `streamlit run` | 自己开发、面试现场演示 | ✅ 已验证（7 页、60 条测试） |
 | B. Docker 镜像 | 交给别人部署、上云主机 | ⚠️ 文件齐全，**本机无 Docker，未实跑** |
 | C. Streamlit Community Cloud | 要一个长期公开链接 | ⚠️ 需你的 GitHub 账号授权，仓库已具备条件 |
-| D. cloudflared 临时隧道 | 现在就要一个能发给别人的链接 | ✅ 已验证（见下） |
+| D. cloudflared 临时隧道 | 现在就要一个能发给别人的链接 | ❌ **本机出网被拦，没做出来**（见下） |
 
 ---
 
@@ -81,24 +81,28 @@ git push -u origin master
 
 ---
 
-## D. cloudflared 临时隧道（已验证，给的是一个「现在就能发」的链接）
+## D. cloudflared 临时隧道（本机网络被拦，未成功）
+
+脚本给了：`scripts/start_tunnel.ps1`（`-Download` 会自己拉 cloudflared）。在有正常出网的机器上：
 
 ```powershell
-# 应用先起来
-scripts\start_app.ps1 -NoBrowser
-# 另开一个窗口
-scripts\start_tunnel.ps1 -Download
+scripts\start_app.ps1 -NoBrowser     # 应用先起来
+scripts\start_tunnel.ps1 -Download   # 打印 https://xxx.trycloudflare.com
 ```
 
-输出里会有一行 `https://xxxx-xxxx.trycloudflare.com`，把它发给别人即可访问。
+**本机实测结论（不掩饰）**：链接没做出来，原因是这台机器的出网被中间设备接管：
 
-性质说明（别误解）：
+| 试过的路 | 结果 |
+| --- | --- |
+| `cloudflared tunnel --url`（2026.12.2，56 MB 已下载到位） | 进程起来后静默退出，日志只到「Requesting new quick Tunnel」，没有分配域名 |
+| 直连 `api.trycloudflare.com` / `1.1.1.1` | 超时不通 |
+| `ssh -R 80:localhost:8501 nokey@localhost.run`（22 端口） | `Connection refused` |
+| `ssh -p 443 -R0:localhost:8501 a.pinggy.io` | 握手成功、隧道会话建立，但拿不到域名回显 |
+| `npx tunnelmole 8501` | `unable to verify the first certificate`（有 TLS 中间人）→ 关掉校验后变成 `Unexpected server response: 302`（被代理重定向） |
+| 换到云主机（Linux）上试 `api.trycloudflare.com` | 返回 **503**，同样是出口白名单/代理拦截 |
 
-- 地址是**随机生成 + 临时**的，隧道进程一关就失效；换一次就换一个新域名。
-- 流量经 Cloudflare 边缘转发到你本机 8501，**你电脑关机/休眠就断**。
-- 适合「面试前 10 分钟发给对方」，不适合长期挂。
-
-本机实测：隧道进程启动后 `/`（首页）与 `/_stcore/health` 均可经公网地址访问，页面七页可点。
+结论：**要公网地址，得换一台出网不受限的机器，或用 C 路线（Streamlit Cloud）**；在这台机器上再怎么试都是白费。
+隧道脚本我保留着——换到公司云主机 / 家庭网络直接能跑。
 
 ---
 
@@ -131,7 +135,8 @@ Invoke-WebRequest http://localhost:8501/_stcore/health   # ok
 ## 已知限制（不掩饰）
 
 1. Docker 镜像**未在本机构建验证**（无 Docker），只保证文件与命令是标准写法。
-2. Streamlit Cloud 的公开仓库意味着代码与数据公开；这是公开数据集（IBM Telco），可以公开，但**别把真实客户数据**塞进来。
-3. 应用是「离线打分」形态：模型不重训、无特征实时化、无监控告警；换成生产要补这三块。
-4. 隧道方式没有鉴权，知道链接的人都能看；只用于演示，不放任何私密数据。
-5. 并发能力有限：Streamlit 单进程，多人同时批量打分 7,043 行会排队（单次全量打分约 12 秒）。
+2. **没有公网地址**：本机（和这台云主机）出网被代理拦，Cloudflare / SSH 隧道都试过、均不通，详见 D 节；要链接只能走 C 路线。
+3. Streamlit Cloud 的公开仓库意味着代码与数据公开；这是公开数据集（IBM Telco），可以公开，但**别把真实客户数据**塞进来。
+4. 应用是「离线打分」形态：模型不重训、无特征实时化、无监控告警；换成生产要补这三块。
+5. 隧道方式没有鉴权，知道链接的人都能看；只用于演示，不放任何私密数据。
+6. 并发能力有限：Streamlit 单进程，多人同时批量打分 7,043 行会排队（单次全量打分约 12 秒）。

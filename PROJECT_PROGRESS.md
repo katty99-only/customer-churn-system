@@ -550,10 +550,9 @@ sqlalchemy 2.0.36  pymysql 1.1.1      streamlit 1.40.1
 | 画面来源 | 全部真实产物：Streamlit 七页截图（`scripts/ui_shot.py` 现截）、风险名单前 6 行由 xlsx 现渲染、Power BI page1/page3 导出 PNG、架构图。没有一张示意图 |
 | 部署：依赖锁定 | `deploy/requirements-lock.txt`（streamlit 1.40.1 / pandas 2.2.3 / numpy 1.26.4 / scikit-learn 1.5.2 / shap 0.46.0 等 11 个包） |
 | 部署：容器化 | `Dockerfile`（python:3.11-slim + libgomp1 + fonts-noto-cjk，HEALTHCHECK 打 `/_stcore/health`）、`docker-compose.yml`、`.dockerignore` |
-| 部署：公开链接 | `scripts/start_tunnel.ps1`（cloudflared 快速隧道）+ `docs/deploy.md` 四种跑法与验收清单 |
-| 为云端做的取舍 | 把 `data/processed/churn_clean.csv`（1.33 MB）与 `models/churn_model.pkl`（378 KB）从 gitignore 里放出并入库——云端 clone 下来没有 CSV 就跑不出图；原始 `data/raw` 仍不入库 |
+| 部署：公开链接 | `scripts/start_tunnel.ps1`（cloudflared 快速隧道）+ `docs/deploy.md` 四种跑法与验收清单 || 为云端做的取舍 | 把 `data/processed/churn_clean.csv`（1.33 MB）与 `models/churn_model.pkl`（378 KB）从 gitignore 里放出并入库——云端 clone 下来没有 CSV 就跑不出图；原始 `data/raw` 仍不入库 |
 | 实测 | `verify_all` 四关全过：数据指纹 ok / pytest **60 条 60 通过**（47.9s）/ 冒烟 8/8 / 产物体检 PDF 10 页、pbix 4 页 33 视觉对象 25 度量；视频抽帧核对 6 处、音轨 mean -20.2 dB / max -1.5 dB |
-| 明确没做 | Docker 镜像**未实跑**（本机没装 Docker Desktop）；Streamlit Cloud 需用户自己的 GitHub 授权，我只把仓库侧条件补齐；隧道地址是临时随机域名，进程关就失效 |
+| 明确没做 | Docker 镜像**未实跑**（本机没装 Docker Desktop）；Streamlit Cloud 需用户自己的 GitHub 授权，我只把仓库侧条件补齐；**公网地址没做出来**——本机与云主机出网均被中间代理拦（cloudflared 无域名回显、localhost.run 22 端口 refused、pinggy 无回显、tunnelmole 证书错误→302、云主机访问 api.trycloudflare.com 返回 503），详见 `docs/deploy.md` D 节 |
 
 ### 10.5 下一步（可选，非阻塞）
 
