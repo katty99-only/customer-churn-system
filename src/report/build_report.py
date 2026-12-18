@@ -36,9 +36,17 @@ from reportlab.platypus import (
 )
 
 from src.data.load_data import BASE_DIR
+from src.app.data import load_customers, score_frame
+from src.app.roi import DEFAULT_COST_PER_CONTACT, DEFAULT_SAVE_RATE, simulate_budget
+from src.report.roi_figure import build as build_roi_figure
 
 FIG = BASE_DIR / "reports" / "figures"
 OUT = BASE_DIR / "reports" / "客户流失分析报告.pdf"
+
+# 预算测算的公开口径：30 万年度预算、60 元/次混合触达、30% 挽留成功率（与 Streamlit 默认一致）
+ROI_BUDGET = 300_000.0
+ROI_COST = DEFAULT_COST_PER_CONTACT
+ROI_SAVE_RATE = DEFAULT_SAVE_RATE
 
 RED = colors.HexColor("#D64545")
 BLUE = colors.HexColor("#4C6E91")
@@ -161,6 +169,11 @@ def build() -> Path:
     meta = json.loads((BASE_DIR / "models" / "model_meta.json").read_text(encoding="utf-8"))
     metrics = json.loads((BASE_DIR / "models" / "eval_metrics.json").read_text(encoding="utf-8"))
     lift = pd.read_csv(BASE_DIR / "reports" / "lift_by_decile.csv")
+
+    # 预算测算与 ROI 图都基于同一份打分结果，保证与 Streamlit 页面同口径
+    scored = score_frame(load_customers()[0])
+    if not (FIG / "18_roi_gain_curve.png").exists():
+        build_roi_figure(ROI_COST, ROI_SAVE_RATE, ROI_BUDGET)
 
     total = len(df)
     churned = int(df["ChurnFlag"].sum())
@@ -376,6 +389,47 @@ def build() -> Path:
         "必须强调：这是<b>情景测算</b>，不是承诺。挽留成功率来自行业经验假设，"
         "本数据集没有任何干预实验（A/B）能验证它。真实落地前应先用小流量实验测量实际挽留率，"
         "再决定预算规模。", S["quote"]))
+
+    # ---------------- 5.4 预算—收益测算 ----------------
+    story.append(Paragraph("5.4　预算—收益测算：该打多少人，怎么算出来的", S["h2"]))
+    budget = ROI_BUDGET
+    plan = simulate_budget(scored, budget=budget, cost_per_contact=ROI_COST,
+                           save_rate=ROI_SAVE_RATE)
+    story.append(Paragraph(
+        f"前面给的是「人均不要超预算」的建议，这里换成 CFO 的语言：给我 <b>{budget:,.0f} 元</b>，"
+        f"打多少人、能救回多少。逻辑只有一条——<b>边际收益</b>：对第 i 个客户，"
+        f"多触达一人的期望收入 = 挽留成功率 × 流失概率 × 月费 × 12，边际成本 = 单次触达 "
+        f"{ROI_COST:.0f} 元。当期望收入低于成本，再往下打就是花钱买亏损，"
+        f"所以最优触达量不是「预算能打多少人」，而是「预算内、边际仍为正」的拐点。", S["body"]))
+    story.append(KeepTogether([data_table(
+        rows=[
+            ["年度预算 → 建议触达", f"{plan['预算']:,.0f} 元 → {plan['触达人数']:,} 人（占客户 {plan['占客户比']:.1%}）"],
+            ["命中与覆盖", f"命中 {plan['命中流失客户']:,} 人（{plan['命中率']:.1%}），覆盖流失 {plan['流失覆盖率']:.1%}"],
+            ["投入 / 期望挽回 / 净收益",
+             f"{plan['投入']:,.0f} / {plan['期望挽回收入']:,.0f} / {plan['净收益']:,.0f} 元"],
+            ["ROI", f"{plan['ROI']:.1f} 倍（{plan.get('受限因素', '—')}）"],
+        ],
+        header=["项目", "结果"],
+        widths=[5.0 * cm, 10.0 * cm],
+    )]))
+    story.append(Spacer(1, 0.3 * cm))
+    story.append(Paragraph(
+        "把单次触达成本从 12 元（纯短信）调到 200 元（重人力外呼），最优触达量会从 5,039 人缩到 "
+        "627 人，ROI 从 8.1 倍降到 1.2 倍——<b>成本结构决定触达口径</b>，"
+        "这也是为什么预算表要跟着渠道一起看，而不是只报一个「建议联系 X 人」。", S["body"]))
+    story += F.add("18_roi_gain_curve.png",
+                   f"预算—收益曲线：单次触达 {ROI_COST:.0f} 元、挽留成功率 {ROI_SAVE_RATE:.0%}、"
+                   f"预算 {budget / 10000:.0f} 万元时的建议触达点")
+    story.append(Paragraph(
+        f"不同阈值的完整情景表（阈值 0.20 到 0.80 共七档）在 Streamlit「业务建议」页可交互查看，"
+        f"也可导出到名单工作簿的「预算测算」表。当前口径下，阈值取 {meta['threshold']:.2f}（模型 OOF 最优）"
+        f"时命中率 {plan['命中率']:.1%}、覆盖率 {plan['流失覆盖率']:.1%}，"
+        f"继续放宽阈值只会摊薄命中率、放大无效外呼成本。", S["body"]))
+    story.append(Paragraph(
+        "口径说明：期望挽回收入 = 挽留成功率 × 预测流失概率 × 月费 × 12 的累计值，"
+        "把「模型概率」当成「真实流失概率」使用，概率校准误差会直接传导到金额上；"
+        "挽留成功率与触达成本都是可调假设，换参数即换结论，不宜当作承诺数字对外引用。",
+        S["quote"]))
 
     # ---------------- 6 局限 ----------------
     story.append(Paragraph("6　局限与后续改进", S["h1"]))
