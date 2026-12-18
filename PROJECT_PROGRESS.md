@@ -19,7 +19,7 @@
 | 依赖安装 | ✅ | 23 项主依赖全部安装成功，导入冒烟测试通过 |
 | Git | ✅ | 2.56.0 |
 | MySQL | ✅ | 项目专用便携版 **MySQL 8.0.28**，`D:\mysql_churn`，端口 3307，已初始化并连通测试通过（不注册系统服务、不写 C 盘） |
-| Power BI Desktop | ⬜ | 系统未安装 → 阶段六前确认安装方案（见决策 D-02） |
+| Power BI Desktop | ✅ | **2.161.851.0**（2026-12 版），静默安装至 `D:\PowerBI`（2.77 GB），C 盘无残留；缓存目录已用目录联接重定向到 `D:\PowerBI\cache`；启动测试通过 |
 | 磁盘占用策略 | ✅ | venv、pip 缓存、临时目录、数据、MySQL 全部指向 D 盘 |
 
 ### 依赖版本实测
@@ -128,7 +128,7 @@ sqlalchemy 2.0.36  pymysql 1.1.1      streamlit 1.40.1
 | 编号 | 问题 | 决策 | 状态 |
 |---|---|---|---|
 | D-01 | 系统无 MySQL | 用 MySQL 8.0.28 便携版，装于 `D:\mysql_churn`（ASCII 路径），端口 3307，不注册系统服务 | ✅ 已完成并连通 |
-| D-02 | 系统无 Power BI Desktop | 阶段六处理：优先安装 Desktop；若无法安装，则输出可直接导入的星型模型数据表 + DAX 度量值 + 页面设计稿，并明确标注「Power BI 文件未验收」 | 待办 |
+| D-02 | 系统无 Power BI Desktop | 静默安装官方 x64 版到 `D:\PowerBI`（参数 `INSTALLLOCATION`），缓存用 junction 迁到 D 盘 | ✅ 已完成并启动验证 |
 | D-03 | TotalCharges 11 个空值 | 判定为业务合理缺失（tenure=0 新客户），阶段二填充 0 并留痕 | 已决策 |
 | D-04 | 6 个服务字段含 "No internet service" | 保留原值做业务分析；建模时做两套编码（合并 No / 保留三态）对比 | 已决策 |
 | D-05 | 无 RFM 所需字段 | 客户分群改为「价值 M + 生命周期 L」二维分层，禁止称标准 RFM | 已决策 |

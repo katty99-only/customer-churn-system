@@ -113,7 +113,27 @@ powershell -ExecutionPolicy Bypass -File scripts\mysql_stop.ps1    # mysqladmin 
 
 ---
 
-## 四、C 盘零写入策略对照表
+## 四、Power BI Desktop（安装到 D 盘）
+
+官方安装器支持通过 `INSTALLLOCATION` 参数指定路径（图形向导里对应 Destination Folder 页的 "Change..." 按钮）。
+
+```powershell
+PBIDesktopSetup_x64.exe -quiet ACCEPT_EULA=1 INSTALLLOCATION="D:\PowerBI"
+```
+
+| 项 | 值 |
+|---|---|
+| 版本 | 2.161.851.0 |
+| 安装目录 | `D:\PowerBI`（2.77 GB） |
+| 主程序 | `D:\PowerBI\bin\PBIDesktop.exe` |
+| 缓存重定向 | `%LOCALAPPDATA%\Microsoft\Power BI Desktop` → Junction → `D:\PowerBI\cache` |
+
+> 注意：**程序可以装 D 盘，但缓存默认写 C 盘**。必须手动做目录联接，否则用久了 C 盘会慢慢涨。
+> 查看当前联接：`(Get-Item "$env:LOCALAPPDATA\Microsoft\Power BI Desktop" -Force).Target`
+
+---
+
+## 五、C 盘零写入策略对照表
 
 | 组件 | 系统默认位置 | 本项目位置 |
 |---|---|---|

@@ -18,7 +18,7 @@
 | 5 | 原始数据不可被覆盖 | 原始文件置于 `data/raw/`，所有脚本以只读方式打开 | ✅ 通过（机制已确立） |
 | 6 | 环境配置可复现 | `requirements.txt` 固定版本号 + `docs/environment.md` 记录创建步骤 | ✅ 通过 |
 | 7 | MySQL 可用 | 便携版 MySQL 8.0.28 已初始化并连测试通过（端口 3307） | ✅ 通过（补充完成，见第四节） |
-| 8 | Power BI 可用 | 系统未安装 | ⚠️ 未通过 → 阶段六处理 |
+| 8 | Power BI 可用 | 已装 2.161.851.0 至 `D:\PowerBI`，启动测试通过 | ✅ 通过（补充完成，见 4.2） |
 
 ---
 
@@ -143,14 +143,30 @@ SELECT VERSION(), @@port, @@datadir, @@character_set_server
 报 `Can't create directory ... (OS errno 2)` 与 `Can't find error-message file 'share\errmsg.sys'`。
 定位为 **my.ini 中的中文路径被 MySQL 按 ANSI 解码成乱码**，改用 ASCII 路径后一次通过。
 
-### 4.2 Power BI Desktop 未安装
+### 4.2 Power BI Desktop（已解决 ✅）
 
-阶段六处理。两条路：
+原判断"安装路径不可改"**是错的，此处更正**：官方安装向导在 Destination Folder 页面提供 **"Change..."** 按钮，
+微软文档也公开了 `INSTALLLOCATION` 命令行参数。
 
-- **A（首选）**：安装 Power BI Desktop（微软官方免费，安装包默认落 C 盘，无法改路径）→ 产出真正的 `customer_churn.pbix` + 截图。
-- **B（备选）**：若不允许装到 C 盘，则交付「可直接导入 Power BI 的星型模型数据表 + 完整 DAX 度量值清单 + 四页看板设计稿与图表配置说明」，并明确标注 `.pbix` 未生成。
+实际执行：
 
-阶段六开始前我会先问你选哪条。
+```powershell
+PBIDesktopSetup_x64.exe -quiet ACCEPT_EULA=1 INSTALLLOCATION="D:\PowerBI"
+```
+
+实测结果：
+
+| 检查项 | 结果 |
+|---|---|
+| 版本 | 2.161.851.0（26.12 版） |
+| 安装位置 | `D:\PowerBI`，占用 2,773 MB |
+| `C:\Program Files\Microsoft Power BI Desktop` | **不存在**（无 C 盘残留） |
+| 注册表卸载项 | `Microsoft Power BI Desktop (x64)` 2.161.851.0 |
+| 启动测试 | 进程 PBIDesktop 正常驻留，主窗口初始化成功 |
+| 缓存目录 | `%LOCALAPPDATA%\Microsoft\Power BI Desktop` 已做成 Junction → `D:\PowerBI\cache`，实测缓存文件确实写入 D 盘 |
+
+安装包获取路径：`aka.ms` 与微软下载中心页面在本机访问超时，改用 winget 元数据拿到微软 CDN 直链
+`https://download.microsoft.com/download/8/8/0/880BCA75-.../PBIDesktopSetup-2026-12_x64.exe`（653,422,296 字节）后下载成功。
 
 ### 4.3 关于"所有内容只在 D 盘"
 
