@@ -66,6 +66,7 @@
 
 ## 6. 图表清单
 
+- `reports/figures/00_architecture.png`
 - `reports/figures/01_overview.png`
 - `reports/figures/02_distributions.png`
 - `reports/figures/03_attributes.png`
@@ -77,3 +78,10 @@
 - `reports/figures/09_kmeans_selection.png`
 - `reports/figures/10_kmeans_clusters.png`
 - `reports/figures/11_correlation.png`
+- `reports/figures/12_confusion_matrix.png`
+- `reports/figures/13_roc_pr_curves.png`
+- `reports/figures/14_threshold_tradeoff.png`
+- `reports/figures/15_shap_summary.png`
+- `reports/figures/16_feature_importance.png`
+- `reports/figures/17_shap_local.png`
+- `reports/figures/18_roi_gain_curve.png`

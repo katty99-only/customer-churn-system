@@ -246,8 +246,8 @@ def section_segmentation(df: pd.DataFrame) -> None:
         } for k, v in seg.iterrows()
     }
 
-    fig, axes = plt.subplots(1, 3, figsize=(17, 5))
-    fig.subplots_adjust(wspace=0.38)
+    fig, axes = plt.subplots(1, 3, figsize=(17, 5.4))
+    fig.subplots_adjust(wspace=0.45)
     ax = axes[0]
     ax.scatter(df["tenure"], df["MonthlyCharges"], c=np.where(df["ChurnFlag"] == 1, COLOR_CHURN, COLOR_STAY),
                s=8, alpha=0.45)
@@ -272,8 +272,8 @@ def section_segmentation(df: pd.DataFrame) -> None:
     ax.bar(seg.index.astype(str), seg["收入占比"] * 100,
            color=[COLOR_CHURN, "#E8A33D", COLOR_STAY])
     annotate_bars(ax, "{:.1f}%")
-    ax.set_title("各价值层收入贡献占比")
-    ax.set_ylabel("收入占比 (%)")
+    ax.set_title("各价值层累计消费贡献占比")
+    ax.set_ylabel("累计消费占比 (%)")
     _save(fig, "08_value_segments")
 
     # ---------- K-Means ----------

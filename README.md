@@ -48,7 +48,7 @@
 | 阶段 | 主要产物 | 位置 |
 | --- | --- | --- |
 | ① 数据源 | 只读原始 CSV + SHA-256 基线 | `data/raw/`、`docs/data_source.md` |
-| ② 数据加工 | 清洗宽表 7,043×30、11 张 EDA 图 + 6 张建模图、分群结果 | `data/processed/`、`reports/figures/` |
+| ② 数据加工 | 清洗宽表 7,043×30、11 张 EDA 图 + 7 张建模图、分群结果 | `data/processed/`、`reports/figures/` |
 | ③ 数仓与分析 | MySQL 4 表 + `v_customer_360` + BI 星型层 + 24 条 SQL 结果 | `sql/`、`reports/sql_results/` |
 | ④ 建模预测 | 选型对比表、模型文件、指标 JSON、提升表、Top200 名单 | `models/`、`reports/*.csv` |
 | ⑤ 应用交付 | Streamlit 7 页、Power BI 4 页、PDF 报告 10 页、测试报告 | `src/app/`、`powerbi/`、`reports/` |
@@ -71,7 +71,7 @@ customer-churn-system/
 ├── scripts/            流水线脚本（含架构图、冒烟测试、BI 语义层）
 ├── tests/              pytest：数据 / 模型 / 数据库 / 应用四层
 ├── reports/
-│   ├── figures/        17 张分析图 + 架构图
+│   ├── figures/        18 张分析图 + 架构图
 │   ├── sql_results/    24 条 SQL 的落盘结果
 │   └── docs/           数据质量、EDA、模型评估、SQL 分析、测试报告
 ├── powerbi/            churn_dashboard.pbix、measures.dax

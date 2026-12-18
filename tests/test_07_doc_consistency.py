@@ -230,9 +230,37 @@ def test_documented_test_count_matches_actual():
 
 
 def test_report_artifacts_exist():
-    """最终交付物必须真实存在，不能只在文档里声称生成了。"""
+    """交付物必须真实存在，且 PDF 正文的关键数字必须来自计算而非写死。
+
+    PDF 无法在这里抽文字（没装 pypdf），所以反过来守：只要源码里出现被写死的
+    结论数字，就说明有人把 f-string 换回了常量，测试直接红。
+    """
     if not PDF.exists():
         pytest.skip("PDF 报告未生成（python -m src.report.build_report）")
     assert PDF.stat().st_size > 500_000, "PDF 体积异常，可能生成失败"
     assert (ROOT / "reports" / "figures" / "00_architecture.png").stat().st_size > 100_000
     assert (ROOT / "models" / "churn_model.pkl").stat().st_size > 100_000
+
+    src = _read(ROOT / "src" / "report" / "build_report.py")
+    assert "eda_facts.json" in src, "报告应读取 EDA 留痕取分层/分群真值"
+    assert "worst_rate" in src and "best_rate" in src, "交叉组合极值应现算"
+    for stale in ("1,648 人，占 23.4%", "流失率 54.6%", "四群流失率分别为 25%"):
+        assert stale not in src, f"报告正文仍有写死的数字：{stale}"
+    # 执行摘要与第 2 节（合同/付款/网络/在网时长）也不再允许写死
+    assert "contract_rate" in src and "pay_rate" in src and "net_rate" in src, \
+        "合同/付款/网络三类流失率应现算"
+    assert "tenure_curve" in src, "在网时长分箱曲线应取自 eda_facts.json"
+    assert "auto_rate" in src, "自动扣款合计流失率应现算，不能手写"
+    for stale in ("月付 42.7%", "两年 2.8%", "月付客户流失率 42.7%",
+                  "在网 0–5 个月流失率 54.3%", "电子支票 45.3%", "光纤客户流失 41.9%",
+                  "77.3% 真实流失", "是自动扣款的 2.7 倍", "手写 15 倍"):
+        assert stale not in src, f"报告正文仍有写死的数字：{stale}"
+
+    # README 里的图数必须与 figures 目录实际文件数一致
+    figs = sorted(p.name for p in (ROOT / "reports" / "figures").glob("*.png"))
+    eda = [f for f in figs if f[:2].isdigit() and 1 <= int(f[:2]) <= 11]
+    model = [f for f in figs if f[:2].isdigit() and 12 <= int(f[:2]) <= 18]
+    readme = _read(ROOT / "README.md")
+    assert f"{len(eda)} 张 EDA 图" in readme, f"README 的 EDA 图数应为 {len(eda)}"
+    assert f"{len(model)} 张建模图" in readme, f"README 的建模图数应为 {len(model)}"
+

@@ -15,7 +15,7 @@
                          │                       │
         ┌────────────────▼───────┐     ┌─────────▼─────────────────┐
   存储层 │ MySQL 8.0 churn_analytics│     │ EDA / 分群（analysis）    │
-        │ customers / services     │     │ 17 张图 + eda_facts.json  │
+        │ customers / services     │     │ 18 张图 + eda_facts.json  │
         │ billing / churn_labels   │     └─────────┬─────────────────┘
         │ v_customer_360（口径封装）│               │
         │ bi_fact_customer + 4 dim │               │

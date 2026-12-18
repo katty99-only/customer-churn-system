@@ -169,6 +169,30 @@ def build() -> Path:
     meta = json.loads((BASE_DIR / "models" / "model_meta.json").read_text(encoding="utf-8"))
     metrics = json.loads((BASE_DIR / "models" / "eval_metrics.json").read_text(encoding="utf-8"))
     lift = pd.read_csv(BASE_DIR / "reports" / "lift_by_decile.csv")
+    # EDA 留痕：价值分层与 K-Means 分群的真值都从这里取，正文不写死数字
+    facts = json.loads((BASE_DIR / "logs" / "eda_facts.json").read_text(encoding="utf-8"))
+
+    # 交叉组合的两个极值，正文第 3 节直接引用（不写死，改数据自动跟着变）
+    worst = df[(df["Contract"] == "Month-to-month") & (df["InternetService"] == "Fiber optic")]
+    best = df[(df["Contract"] == "Two year") & (df["InternetService"] == "No")]
+    worst_rate = float(worst["ChurnFlag"].mean())
+    best_rate = float(best["ChurnFlag"].mean())
+    gap_x = worst_rate / best_rate if best_rate else float("nan")
+
+    # 正文用到的其余口径也在这里一次算好（历史上这些数字是手写在段落里的，
+    # 改一次阈值就要人工核对五个文件；现在统一从数据/留痕取）
+    contract_rate = df.groupby("Contract")["ChurnFlag"].mean().to_dict()
+    pay_rate = df.groupby("PaymentMethod")["ChurnFlag"].mean().to_dict()
+    net_rate = df.groupby("InternetService")["ChurnFlag"].mean().to_dict()
+    auto_rate = float(df.loc[df["PaymentMethod"].str.contains("automatic"), "ChurnFlag"].mean())
+    curve = facts["tenure_curve"]                      # {"0-5": 54.27, ...}，单位 %
+    top_decile = lift.iloc[0]
+    # 累计费用与「月费×月数」的偏差：说明历史调价，不是数据错误
+    _tc = df["TotalCharges"].replace(0, pd.NA)
+    _dev = ((df["TotalCharges"] - df["MonthlyCharges"] * df["tenure"]).abs() / _tc)
+    dev_median_pct = float(_dev.median() * 100)
+    n_dev_over5 = int((_dev > 0.05).sum())
+
 
     # 预算测算与 ROI 图都基于同一份打分结果，保证与 Streamlit 页面同口径
     scored = score_frame(load_customers()[0])
@@ -215,17 +239,26 @@ def build() -> Path:
         f"<b>谁要走、为什么走、提前多久能知道、救谁最划算。</b>"
         f"当前客户池整体流失率 <b>{churn_rate:.2%}</b>，流失客户的月费合计 "
         f"<b>{churn_mrr:,.0f}</b>，年化收入缺口约 <b>{churn_mrr * 12 / 10000:.0f} 万元</b>。", S["body"]))
+    seg = facts["value_segments"]
+    a, b, c = seg["A-高价值"], seg["B-中价值"], seg["C-低价值"]
+    a_share = a["客户数"] / total
+    m2m, one_y, two_y = (contract_rate["Month-to-month"], contract_rate["One year"],
+                        contract_rate["Two year"])
     story.append(Paragraph("四条核心结论", S["h2"]))
     for txt in [
-        "<b>流失是合同结构问题，不是价格问题。</b>月付客户流失率 42.7%，两年合约仅 2.8%，"
-        "相差 15 倍；价格带内部的流失率差异远小于合同类型之间的差异。",
-        "<b>前 6 个月是生死线，但不是唯一的坎。</b>在网 0–5 个月流失率 54.3%，6–11 个月 36.5%，"
-        "24–41 个月稳定在 22% 左右的平台期，熬过 5 年才降到 8.5%。新客期最关键，中长期也不能撒手。",
-        "<b>高价值客户的流失最贵。</b>A 层（累计消费 ≥ 4000）客户只占 23.4%，"
-        "却贡献 60% 的月收入，其流失率 14.8%；A 层人均月费 94.5，是 C 层（48.45）的近 2 倍，"
-        "流失一个 A 层客户抵流失两个 C 层客户。",
-        "<b>风险高度集中，可以精准打。</b>模型打分最高的 10% 客户中 77.3% 真实流失，"
-        "只触达这 10% 就能覆盖 29.1% 的流失客户，效率是随机触达的 2.9 倍。",
+        f"<b>流失是合同结构问题，不是价格问题。</b>月付客户流失率 {m2m:.1%}，"
+        f"两年合约仅 {two_y:.1%}，相差 {m2m / two_y:.0f} 倍；"
+        "价格带内部的流失率差异远小于合同类型之间的差异。",
+        f"<b>前 6 个月是生死线，但不是唯一的坎。</b>在网 0–5 个月流失率 {curve['0-5']:.1f}%，"
+        f"6–11 个月 {curve['6-11']:.1f}%，24–41 个月稳定在 22% 左右的平台期，"
+        f"熬过 5 年才降到 {curve['60-65']:.1f}%。新客期最关键，中长期也不能撒手。",
+        f"<b>高价值客户的流失最贵。</b>A 层（累计消费 ≥ 4000）客户只占 {a_share:.1%}，"
+        f"却贡献 {a['收入占比']:.0f}% 的累计消费额，其流失率 {a['流失率']:.1f}%；"
+        f"A 层人均月费 {a['平均月费']:.1f}，是 C 层（{c['平均月费']:.2f}）的 "
+        f"{a['平均月费'] / c['平均月费']:.1f} 倍，流失一个 A 层客户抵流失两个 C 层客户。",
+        f"<b>风险高度集中，可以精准打。</b>测试集里模型打分最高的 10% 客户中 "
+        f"{top_decile['流失率']:.1%} 真实流失，只触达这 10% 就能覆盖 "
+        f"{top_decile['累计捕获率']:.1%} 的流失客户，效率是随机触达的 {top_decile['提升倍数']:.1f} 倍。",
     ]:
         story.append(Paragraph(txt, S["bullet"], bulletText="·"))
 
@@ -261,8 +294,9 @@ def build() -> Path:
         "<b>（1）TotalCharges 有 11 个空白值。</b>这 11 位客户全部是在网 0 个月的新客，"
         "累计费用本应为 0，属业务合理缺失，按 0 填充并在审计日志留痕，不做插补。", S["body"]))
     story.append(Paragraph(
-        "<b>（2）TotalCharges 与 月费×在网月数 不完全相等。</b>中位相对偏差 2.0%，"
-        "1,371 行偏差超 5%，原因是历史资费调整——累计费用是历年实际扣费，月费是当前价。"
+        f"<b>（2）TotalCharges 与 月费×在网月数 不完全相等。</b>"
+        f"中位相对偏差 {dev_median_pct:.1f}%，{n_dev_over5:,} 行偏差超 5%，"
+        "原因是历史资费调整——累计费用是历年实际扣费，月费是当前价。"
         "这不是数据错误，<b>不做修正</b>。", S["body"]))
     story.append(Paragraph(
         "<b>（3）服务字段里的「No internet service」不能简单当「No」。</b>"
@@ -278,16 +312,22 @@ def build() -> Path:
     story += F.add("04_contract_payment_service.png",
                    "合同类型、付款方式、网络服务与电子账单的流失率对比")
     story.append(Paragraph(
-        "合同类型是最强单一因素：月付 42.7%、一年 11.3%、两年 2.8%。"
-        "付款方式紧随其后：电子支票 45.3%，自动扣款（银行转账/信用卡）仅 15%~17%——"
+        f"合同类型是最强单一因素：月付 {contract_rate['Month-to-month']:.1%}、"
+        f"一年 {contract_rate['One year']:.1%}、两年 {contract_rate['Two year']:.1%}。"
+        f"付款方式紧随其后：电子支票 {pay_rate['Electronic check']:.1%}，"
+        f"自动扣款（银行转账 {pay_rate['Bank transfer (automatic)']:.1%} / "
+        f"信用卡 {pay_rate['Credit card (automatic)']:.1%}）——"
         "差的不只是付款渠道，而是「客户是否愿意让钱自动流走」这件事本身的承诺度。"
-        "网络服务中光纤客户流失 41.9%，是无网络客户（7.4%）的 5.6 倍，"
+        f"网络服务中光纤客户流失 {net_rate['Fiber optic']:.1%}，"
+        f"是无网络客户（{net_rate['No']:.1%}）的 {net_rate['Fiber optic'] / net_rate['No']:.1f} 倍，"
         "这与光纤客单价高、竞品替代方案多、网络质量投诉集中有关。", S["body"]))
     story += F.add("06_lifecycle.png", "在网时长各阶段的流失率：新客期最危险")
+    curve_items = list(curve.items())
+    curve_txt = "、".join(f"{k} 月 {v:.1f}%" for k, v in curve_items[1:-1])
+    last_k, last_v = curve_items[-1]
     story.append(Paragraph(
-        "按在网时长按每 6 个月分箱看，流失率从 0–5 个月的 54.3% 起，逐箱下降到 66–71 个月的 8.5%："
-        "6–11 月 36.5%、12–17 月 33.6%、18–23 月 24.6%、24–29 月 22.3%、30–35 月 21.8%、"
-        "36–41 月 21.7%、42–47 月 17.5%、48–53 月 15.4%、54–59 月 14.6%、60–65 月 8.0%。"
+        f"按在网时长每 6 个月分箱看，流失率从 {curve_items[0][0]} 个月的 "
+        f"{curve_items[0][1]:.1f}% 起逐箱下降：{curve_txt}、{last_k} 月 {last_v:.1f}%。"
         "中间有一段明显的平台期（24–41 个月维持在 22% 左右），说明「熬过第一年就安全」是错觉——"
         "第二、三年仍有稳定的流失压力，挽留动作不能只做一次。", S["body"]))
     story.append(PageBreak())
@@ -295,23 +335,32 @@ def build() -> Path:
     # ---------------- 3 交叉与分群 ----------------
     story.append(Paragraph("3　最危险的组合与客户分群", S["h1"]))
     story.append(Paragraph(
-        "单维度会掩盖叠加效应。把合同与网络交叉后，最差格是「月付 × 光纤」——流失率 54.6%；"
-        "最好格是「两年合约 × 无网络服务」——仅 0.78%，两者相差 70 倍。"
+        f"单维度会掩盖叠加效应。把合同与网络交叉后，最差格是「月付 × 光纤」——流失率 {worst_rate:.1%}；"
+        f"最好格是「两年合约 × 无网络服务」——仅 {best_rate:.2%}，两者相差 {gap_x:.0f} 倍。"
         "这意味着销售策略上的一个明确动作：<b>把光纤月付客户优先推向长期合约</b>，"
         "否则高客单价反而成了高流失敞口。", S["body"]))
     story += F.add("08_value_segments.png",
                    "客户价值分层：规模、流失率与收入贡献（A/B/C 按累计消费划分）")
+    seg = facts["value_segments"]
+    a, b, c = seg["A-高价值"], seg["B-中价值"], seg["C-低价值"]
+    a_share = a["客户数"] / total
     story.append(Paragraph(
-        "按累计消费分层：A 层（≥4000）1,648 人，占 23.4% 客户、贡献 60.0% 收入，流失率 14.8%；"
-        "B 层 1,723 人，收入占比 27.6%，流失率 22.3%；C 层 3,672 人，收入占比 12.4%，流失率 33.8%。"
+        f"按累计消费分层：A 层（≥4000）{a['客户数']:,} 人，占 {a_share:.1%} 客户、"
+        f"贡献 {a['收入占比']:.1f}% 的累计消费额，流失率 {a['流失率']:.1f}%；"
+        f"B 层 {b['客户数']:,} 人，累计消费占比 {b['收入占比']:.1f}%，流失率 {b['流失率']:.1f}%；"
+        f"C 层 {c['客户数']:,} 人，累计消费占比 {c['收入占比']:.1f}%，流失率 {c['流失率']:.1f}%。"
         "典型的价值倒挂——<b>流失率最低的群体贡献收入最高</b>，但也意味着一旦 A 层开始流失，"
         "损失是数量级的；而 C 层虽然流失率最高，单位损失有限，适合自动化触达。", S["body"]))
     story += F.add("10_kmeans_clusters.png", "K-Means 四群聚类结果（按在网时长与累计消费）")
+    km = sorted(facts["kmeans4"].values(), key=lambda v: v["流失率"], reverse=True)
+    km_desc = "、".join(f"{v['流失率']:.0f}%" for v in km)
+    top = km[0]
     story.append(Paragraph(
         "用轮廓系数选 k 时，最优解是 k=2（0.48），本质只是「新客 / 老客」二分，业务价值有限，"
-        "因此同时输出 k=4 的业务分群：四群流失率分别为 25%、48%、15%、5%，"
-        "其中第二群（短在网、高月费）是明确的重点干预对象。"
-        "需要说明的是，轮廓系数只衡量簇内紧凑度，不衡量商业可用性，两者要分开看。", S["body"]))
+        f"因此同时输出 k=4 的业务分群：四群流失率分别为 {km_desc}（从高到低），"
+        f"其中最高的一群（平均在网 {top['平均在网月数']:.0f} 个月、月费 {top['平均月费']:.0f} 元）"
+        "是明确的重点干预对象。"
+        "但轮廓系数只衡量簇内紧凑度，不衡量商业可用性，两者要分开看。", S["body"]))
 
     # ---------------- 4 预测模型 ----------------
     story.append(Paragraph("4　流失预测模型", S["h1"]))
@@ -368,11 +417,14 @@ def build() -> Path:
     story.append(Spacer(1, 0.4 * cm))
     story.append(Paragraph("5.2　治本的三件事", S["h2"]))
     for txt in [
-        "<b>把月付客户往合约里赶。</b>月付流失率是两年合约的 15 倍。哪怕只把 20% 的月付客户"
+        f"<b>把月付客户往合约里赶。</b>月付流失率是两年合约的 {m2m / two_y:.0f} 倍。"
+        "哪怕只把 20% 的月付客户"
         "转成一年合约，结构性流失率下降的幅度也远大于任何一次促销活动。",
         "<b>新客 30 天内完成一次「价值确认」。</b>装维回访 + 首月账单解释 + 首选增值包试用，"
         "三件事做完，前 6 个月的流失曲线会明显平缓。",
-        "<b>把电子支票客户推向自动扣款。</b>手动付款客户流失率是自动扣款的 2.7 倍，"
+        f"<b>把电子支票客户推向自动扣款。</b>电子支票客户流失率是自动扣款客户"
+        f"（{pay_rate['Bank transfer (automatic)']:.1%} / {pay_rate['Credit card (automatic)']:.1%}，"
+        f"合计 {auto_rate:.1%}）的 {pay_rate['Electronic check'] / auto_rate:.1f} 倍，"
         "这不是付款方式的技术问题，是承诺强度问题，可用首月立减换取自动扣款签约。",
     ]:
         story.append(Paragraph(txt, S["bullet"], bulletText="·"))
