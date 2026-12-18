@@ -24,6 +24,7 @@ cryptography==51.0.1          # MySQL 8 默认 caching_sha2_password 认证需�
 # --- 交互式看板 ---
 streamlit==1.40.1
 plotly==5.24.1
+pyarrow==17.0.0               # 必须 <=17：pyarrow 18+ 要求 numpy>=2，与本项目 numpy 1.26.4 冲突
 
 # --- 笔记本与报告 ---
 jupyter==1.1.1

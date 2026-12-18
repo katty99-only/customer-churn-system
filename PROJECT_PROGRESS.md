@@ -43,7 +43,7 @@ sqlalchemy 2.0.36  pymysql 1.1.1      streamlit 1.40.1
 | 四 | Python 探索性分析（EDA + 分群） | ✅ 完成 | 11 张图、`reports/docs/eda_summary.md`、`notebooks/exploratory_analysis.ipynb`（已执行） |
 | 五 | 机器学习流失预测 | ✅ 完成 | 8 组配置交叉验证、`models/churn_model.pkl`、`reports/docs/model_evaluation_report.md`、`notebooks/churn_prediction.ipynb`（已执行） |
 | 六 | Power BI 看板 | ⬜ 未开始 | — |
-| 七 | Streamlit 交互系统 | ⬜ 未开始 | — |
+| 七 | Streamlit 交互系统 | ✅ 完成 | 7 页全部通过 AppTest 冒烟测试（8/8），真实 MySQL 数据源 + CSV 兜底 |
 | 八 | 业务分析报告 | ⬜ 未开始 | — |
 | 九 | 测试与质量验收 | ⬜ 未开始 | — |
 | 十 | GitHub / 简历 / 作品集 | ⬜ 未开始 | — |
@@ -174,7 +174,21 @@ sqlalchemy 2.0.36  pymysql 1.1.1      streamlit 1.40.1
 
 ---
 
-## 六、遗留问题与决策记录
+## 七、阶段七 Streamlit 交互系统（已完成）
+
+| 项 | 结果 |
+|---|---|
+| 入口 | `src/app/app.py`（侧边栏 7 页导航）；启动 `scripts\start_app.ps1` → http://localhost:8501 |
+| 数据层 | `src/app/data.py`：MySQL `v_customer_360` 优先，异常自动回退 `churn_clean.csv`，两条路径图表口径一致 |
+| 页面 | 项目介绍 / 数据概览 / 流失分析 / 客户分群 / 流失预测（单客 + 批量）/ 模型评估 / 业务建议 |
+| 关键能力 | Plotly 交互图（柱+折双轴、热力、饼图）、单客仪表盘打分、SHAP 局部解释、CSV 批量上传打分与导出、高风险名单导出 |
+| 测试 | `scripts/smoke_test_app.py`（Streamlit AppTest）**8/8 通过**：7 个页面无异常 + 批量打分按钮实测成功 |
+| 实测 | 浏览器打开 HTTP 200，数据来源显示 `MySQL · churn_analytics.v_customer_360`，KPI 与 SQL 结果一致（月费池 456,117） |
+| 踩坑 | ① `pyarrow 26` 要求 numpy≥2，与 numpy 1.26.4 冲突导致所有 `st.dataframe` 报错 → 降级 `pyarrow==17.0.0`；② PowerShell `Set-Content` 会按 ANSI 读写中文导致源码乱码 → 改字符附件的 Write/Edit 工具改文件 |
+
+---
+
+## 八、遗留问题与决策记录
 
 | 编号 | 问题 | 决策 | 状态 |
 |---|---|---|---|

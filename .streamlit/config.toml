@@ -1,0 +1,17 @@
+# Streamlit 配置：主题与服务器参数
+# 放在项目根 .streamlit/ 下，启动时自动生效，不写用户目录（C 盘零写入）
+
+[theme]
+primaryColor = "#D64545"
+backgroundColor = "#FFFFFF"
+secondaryBackgroundColor = "#F4F6F9"
+textColor = "#2B2B2B"
+font = "sans serif"
+
+[server]
+headless = true
+port = 8501
+fileWatcherType = "none"
+
+[browser]
+gatherUsageStats = false
