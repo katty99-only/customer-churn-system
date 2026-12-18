@@ -454,7 +454,7 @@ def build() -> Path:
         ["Power BI 构建手册", "docs/powerbi_build_guide.md"],
         ["交互系统", "Streamlit 七页应用（src/app）"],
         ["运营风险名单（7,043 行）", "reports/risk_list/客户流失风险名单.xlsx ／ .csv"],
-        ["自动化测试报告（46 条）", "reports/docs/test_report.md"],
+        ["自动化测试报告（pytest 全绿）", "reports/docs/test_report.md"],
         ["架构图", "reports/figures/00_architecture.png"],
         ["面试与演示材料", "docs/interview_qa.md、docs/demo_script.md、docs/resume_bullets.md"],
         ["本报告", "reports/客户流失分析报告.pdf"],

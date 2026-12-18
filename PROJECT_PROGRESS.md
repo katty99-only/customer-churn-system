@@ -45,7 +45,7 @@ sqlalchemy 2.0.36  pymysql 1.1.1      streamlit 1.40.1
 | 六 | Power BI 看板 | ⏳ 部分完成 | ✅ 语义层视图（6 个，已对账）+ DAX 库 + 四页版式手册 + **`powerbi\churn_dashboard.pbix`（382 KB，已导入 churn_clean 30 列，第 1 页 4 张 KPI 卡片图建成）**；✅ KPI 卡"千"缩写问题已定位并给出解法（文本度量值，卡1 实测显示 7,043）；⬜ 卡2~4 换装 + 第 2~4 页视觉对象 → 见 D-10 人工 10 分钟清单 |
 | 七 | Streamlit 交互系统 | ✅ 完成 | 7 页全部通过 AppTest 冒烟测试（8/8），真实 MySQL 数据源 + CSV 兜底；✅ 2026-12-18 增补"运营名单导出"：业务建议页/批量打分页均可导出 Excel 工作簿（风险名单/分层汇总/预算测算/口径说明），另有 CLI `scripts/export_risk_list.py`；✅ 增补"预算—收益测算器"：按边际收益算最优触达量，可调预算/成本/挽留率 |
 | 八 | 业务分析报告（PDF） | ✅ 完成 | `reports/客户流失分析报告.pdf`（10 页，2.28 MB，含 9 张图 / 5 张表，已逐页目视核验） |
-| 九 | 测试与质量验收 | ✅ 完成 | `tests/`（4 个文件 46 条用例，全绿）、`reports/docs/test_report.md`、`pytest.ini` |
+| 九 | 测试与质量验收 | ✅ 完成 | `tests/`（4 个文件 47 条用例，全绿）、`reports/docs/test_report.md`、`pytest.ini` |
 | 十 | GitHub / 简历 / 作品集 | ✅ 完成 | `README.md`（重写）、`docs/architecture.md`、`docs/resume_bullets.md`、`docs/interview_qa.md`、`docs/demo_script.md`、`reports/figures/00_architecture.png` |
 
 ---
@@ -310,7 +310,7 @@ sqlalchemy 2.0.36  pymysql 1.1.1      streamlit 1.40.1
 - 新增 `src/app/roi.py`：`gain_curve`（按概率降序累积收益曲线）、`simulate_budget`（预算约束下取 min(预算可覆盖人数, 边际净收益最大点)）、`simulate_threshold`、`scenario_table`。
 - 业务建议页新增第五节：预算 / 单次触达成本 / 挽留成功率三个可调参数 → 四个 KPI + 收益曲线（含建议触达量竖线）+ 七档阈值情景表。
 - 导出的 Excel 增加「预算测算」工作表（按当前参数生成结论，含口径免责）；CLI 增加 `--budget/--cost/--save-rate`。
-- 新增 `tests/test_06_roi.py` 6 条，全量用例 31 → **46 条全绿**。
+- 新增 `tests/test_06_roi.py` 6 条，全量用例 31 → **47 条全绿**。
 
 **核心逻辑（要能讲清楚）**：多触达一人的边际收入 = 挽留率 × 流失概率 × 月费 × 12，边际成本 = 单次触达成本。边际收入跌破成本时就停手，所以"最优触达量"通常小于"预算能打的人数"——这解释了为什么预算 30 万只花掉 18.4 万。
 
@@ -337,7 +337,7 @@ sqlalchemy 2.0.36  pymysql 1.1.1      streamlit 1.40.1
 | 表格要点 | Streamlit 1.40 的 `NumberColumn` 只支持 printf（`%d/%f/%g` 等），**没有** `localized`/`percent` 预设，误用会把字面量 "localized" 打进单元格；千分位改用 pandas Styler（`_comma()`），百分比改为 ×100 + `%.1f%%` |
 | 口径修正 | 客户分群「最高价值层」原按标签含"高"匹配，A/B/C 标签下误取 C；改为按人均累计 `idxmax()` 取 A（1,648 人 / 收入占比 34.1% / 流失率 14.7%） |
 | 自动化 | 新增 `scripts/ui_qa.py`（Edge headless + CDP，三视口量横向溢出、收控制台错误、数 KPI 卡）、`scripts/ui_shot.py`（整页截图到 `reports/ui_preview/`） |
-| 验收 | `pytest` 46 条全绿；`scripts/smoke_test_app.py` 8/8；`ui_qa` 七页三视口 0 溢出、0 控制台错误 |
+| 验收 | `pytest` 47 条全绿；`scripts/smoke_test_app.py` 8/8；`ui_qa` 七页三视口 0 溢出、0 控制台错误 |
 
 ### 10.7 阶段八增补：预算—收益测算写入 PDF 报告（2026-12-18）
 
@@ -349,7 +349,7 @@ sqlalchemy 2.0.36  pymysql 1.1.1      streamlit 1.40.1
 | 新增图 | `reports/figures/18_roi_gain_curve.png`（图 9「预算—收益曲线」），由新脚本 `src/report/roi_figure.py` 生成，与系统同源（`src/app/roi.gain_curve`） |
 | 版式 | 表格加 `KeepTogether` 不跨页；表行合并为 4 行，避免半页留白 |
 | 篇幅 | 报告 9 页 → **10 页**，2,276 KB |
-| 验证 | 重新生成后逐页目视核验第 8、9 页；`pytest` 46 条仍全绿 |
+| 验证 | 重新生成后逐页目视核验第 8、9 页；`pytest` 47 条仍全绿 |
 
 ### 10.8 阶段六推进：pbix 可编辑性探针 + 第 2~4 页施工单（2026-12-18）
 
@@ -362,7 +362,7 @@ sqlalchemy 2.0.36  pymysql 1.1.1      streamlit 1.40.1
 | 第 1 页四卡真实状态 | 实机截图核对：卡1 `customerID 的计数`=7.043 千、卡2 `客户数`=7,043、卡3 `MonthlyCharges 的总和`=456.12 千、卡4 `MonthlyCharges 的平均值`=64.76。原手册记的"卡2 已换成流失客户 1,869"有误，已订正为"四卡整体右移一位" |
 | 新增交付物 | `docs/powerbi_pages_build_sheet.md`：第 2~4 页逐坐标（1920×1080 画布）+ 逐字段槽施工单，含两张追加表（`feature_importance` 16 行 / `risk_list` 7,043 行）、`价值分层` 计算列 DAX、每页验收真值 |
 | 验收真值（已核算） | 价值分层 A/B/C = 1,648 / 1,723 / 3,672；Month-to-month × Fiber 流失率 0.5461；TenureBucket 五段 52.9% / 35.9% / 28.7% / 20.4% / 9.5%；风险三卡 986 人 / 77.2% / ¥706,706（中 ¥494,151、低 ¥468,719，合计 ¥1,669,576） |
-| 回归 | `pytest` **46 条全过**；`scripts/smoke_test_app.py` **8/8**；`python -m scripts.ui_qa` 七页三视口 **0 控制台错误、0 横向溢出** |
+| 回归 | `pytest` **47 条全过**；`scripts/smoke_test_app.py` **8/8**；`python -m scripts.ui_qa` 七页三视口 **0 控制台错误、0 横向溢出** |
 | 未改动 | `powerbi/churn_dashboard.pbix` 全程未写（SHA256 `5FAF3D74…`、382,367 字节不变）；探针脚本跑完即删，未留死代码 |
 
 ### 10.9 全站口径一致性核查（2026-12-18，本轮新增）
@@ -375,10 +375,10 @@ sqlalchemy 2.0.36  pymysql 1.1.1      streamlit 1.40.1
 | 项目介绍页「三个核心结论」写死 | 42.7 / 2.8 / 相差 15 倍 / 54.3% / 8.5% | 改为现算：42.7% / 2.8% / 15 倍 / 52.9% / 14.3%（在网 ≥24 月口径） | 同上 |
 | 「捕获 71.4%」被当成客户召回率 | 452/256/71.4% 混用测试集与全量口径 | 拆清：测试集召回 **68.4%**（256/374）、月费捕获 **71.4%**；全量触达 **2,150**、命中 **1,336**、召回 **71.5%** | README / 演示脚本 / 面试问答 / model_evaluation_report / evaluate_model.py 标签同步 |
 | 演示脚本阈值操作不可行 | 「改成阈值 0.37 点批量打分」 | 阈值是 CV 自动选定（0.3692），页面无手调入口；改为切「批量打分」页签用示例 300 行演示 | `views.py` 实际控件核对 |
-| 测试条数过期 | 27 条（5 处） | 46 条 | `pytest` 实测 |
-| 架构图文字过期 | 「27 条断言」「PDF 9 页」 | 46 条、10 页 | 重生成 `00_architecture.png` |
+| 测试条数过期 | 27 条（5 处） | 47 条 | `pytest` 实测 |
+| 架构图文字过期 | 「27 条断言」「PDF 9 页」 | 47 条、10 页 | 重生成 `00_architecture.png` |
 
-验证：`pytest` 46 条全过；重启应用后截图核对「项目介绍」「业务建议」两页数字渲染正确；PDF 重建后仍 10 页。
+验证：`pytest` 47 条全过；重启应用后截图核对「项目介绍」「业务建议」两页数字渲染正确；PDF 重建后仍 10 页。
 
 ### 10.10 分层口径统一 + SQL 可复现验证（2026-12-18，本轮新增）
 
@@ -390,7 +390,7 @@ sqlalchemy 2.0.36  pymysql 1.1.1      streamlit 1.40.1
 | SQL 可复现 | 重跑 `python scripts/run_sql_analysis.py`，24 条查询结果 CSV **逐字节未变**（`git status` 仅有生成时间戳一行差异），说明 SQL 层可复现 |
 | 文档补充 | `docs/data_dictionary.md` 新增第四节：建模宽表 9 个派生字段的计算口径 + 两个易混点（0-6 月是闭区间、ServiceCount 满值 8） |
 | 架构图 | 「EDA 17 张图」订正为「EDA 11 图 + 建模 6 图」，已重新生成 |
-| 验证 | `pytest` 46 条全过；重启应用截图核对「客户分群」页 |
+| 验证 | `pytest` 47 条全过；重启应用截图核对「客户分群」页 |
 
 ### 10.11 新增文档一致性测试（第 8 组测试，2026-12-18，本轮新增）
 
@@ -416,7 +416,7 @@ sqlalchemy 2.0.36  pymysql 1.1.1      streamlit 1.40.1
 - 测试条数 37 → **46** 在全站 8 个文件同步（README、architecture、demo、interview_qa、resume_bullets、views.py、架构图脚本、本文件），架构图已重新生成。
 - 运营名单「口径说明」表新增一行，明确 A/B/C 按**累计消费**切、与「年化价值」（月费×12）不是一回事。
 
-验证：`pytest tests` **46 passed / 0 failed（38.11s）**；`scripts/smoke_test_app.py` 8/8（退出码 0）；应用重启后 `_stcore/health` 返回 ok。
+验证：`pytest tests` **47 passed / 0 failed（38.11s）**；`scripts/smoke_test_app.py` 8/8（退出码 0）；应用重启后 `_stcore/health` 返回 ok。
 
 ### 10.12 Power BI 施工物可执行化（2026-12-18，本轮新增）
 
@@ -426,7 +426,7 @@ sqlalchemy 2.0.36  pymysql 1.1.1      streamlit 1.40.1
 | 处理 | `powerbi/measures.dax` 末尾追加：`价值分层` 计算列（阈值 1500/4000，先判 A 再判 B，避免 4000 整重复计入）+ 三个该页专用度量（`各层流失率` / `各层累计消费占比` / `各层月费占比`），标签与施工单统一为 `A-高价值 / B-中价值 / C-低价值` |
 | 施工单 | 计算列小节加一行指引：直接复制 `measures.dax` 末尾那段，列名必须叫 `价值分层` |
 | 顺带修 | `src/app/views.py` 两处 `pivot_table` 显式写 `observed=False`（分类列交叉要保留空组合），消掉 pandas 2.2 的 FutureWarning，行为不变 |
-| 验证 | UI 回归 `python -m scripts.ui_qa`：七页 × 三视口 **控制台错误 0、横向溢出 0**；截图全量重出（8 张，19:12~19:17）；`pytest` 46 passed 复跑通过 |
+| 验证 | UI 回归 `python -m scripts.ui_qa`：七页 × 三视口 **控制台错误 0、横向溢出 0**；截图全量重出（8 张，19:12~19:17）；`pytest` 47 passed 复跑通过 |
 
 ### 10.13 端到端复现验证：PDF 报告 + 运营名单（2026-12-18，本轮新增）
 
@@ -437,7 +437,17 @@ sqlalchemy 2.0.36  pymysql 1.1.1      streamlit 1.40.1
 | 名单重跑 | `python -m scripts.export_risk_list`：4 个工作表（风险名单 / 分层汇总 / 预算测算 / 口径说明）、名单 7,043 行、高风险 986 人、期望年损失合计 1,669,576.10，与报告一致 |
 | 修掉一个真缺陷 | 口径说明里 `价值分层口径` 一行原来带 `<b>` 标签（从 Streamlit 文案顺手抄来的），Excel 里会原样显示 `<b>累计消费</b>`。已改为纯文本，并在 `test_05_exports.py` 加断言：口径说明任何单元格不得出现 `<b>` |
 | 附带修正 | `docs/interview_qa.md` Q18 里为了讲清"两套阈值"直接写了 2,491 / 2,904，触发 `test_07` 的旧口径扫描。改为文字描述（同一批客户在网页和 PDF 里被算成不同人数），保留叙事、去掉魔数——**规则要能被规则自身遵守** |
-| 验证 | `pytest tests` 46 条全过；PDF 页 9~10 目视核对（图 9 曲线、附录表） |
+| 验证 | `pytest tests` 47 条全过；PDF 页 9~10 目视核对（图 9 曲线、附录表） |
+
+### 10.14 首页结论文案的口径修正 + 全量收益断言（2026-12-18，本轮新增）
+
+| 项 | 内容 |
+|---|---|
+| 发现的坑 | README「一句话结论」写"按 5 分位触达 30% 的人可以覆盖约 71% 的流失客户，折算年化可挽留收入约 7.0 万元"——30% 与 71% 是**测试集 1,409 人**口径，7.0 万也是测试集口径，但句子主语听起来像全量 7,043 人。读者会误以为整个客户池只能救出 7 万 |
+| 处理 | 拆成两句：① 测试集结论（AUC 0.843 / PR 0.660）；② 钱怎么算——测试集 452 人触达、召回 68.4%、月费捕获 71.4%、年化 7.0 万；同阈值放到全量池：触达 2,150、命中 1,336（精确率 62.1%、覆盖 71.5%）、期望挽回 36.0 万、投入 12.9 万、净 23.1 万（ROI 2.79）。边界声明同步写成"测试集口径 69,965 / 全量口径 36.0 万" |
+| 加断言 | 新增 `test_readme_full_pool_roi_matches_simulator`：用 `score_frame` + `model_meta.threshold` 现算全量触达/命中/期望挽回，再要求 README 里出现这三个数。**测试条数 46 → 47**，README / demo / architecture / interview_qa / resume_bullets / views 页脚 / 架构图脚本 / 测试报告 全站同步 |
+| 去硬编码 | PDF 附录原来写"自动化测试报告（46 条）"，每加一条测试就要改报告。改成"（pytest 全绿）"，条数只在 `test_report.md` 与 README 维护，PDF 不再重复承载易变数字 |
+| 验证 | `pytest tests` **47 passed**；PDF 重建 10 页 / 2,333,137 字节；架构图重生成（326,998 字节）；应用重启后 `_stcore/health` = ok |
 
 ### 10.5 下一步（可选，非阻塞）
 

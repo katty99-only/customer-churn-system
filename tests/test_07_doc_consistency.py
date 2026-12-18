@@ -101,6 +101,29 @@ def test_readme_recall_not_confused_with_revenue_capture():
         f"README 里 {capture_pct} 必须明确标注为捕获率，不能与召回混用"
 
 
+def test_readme_full_pool_roi_matches_simulator(clean_df):
+    """README 头部的全量口径收益（触达/命中/期望挽回）必须能由模型复算。
+
+    这条防的坑：把测试集 1,409 人的 7.0 万当成全量 7,043 人的收益来写——
+    两者差 5 倍，是这类项目最容易被面试官抓的口径问题。
+    """
+    meta = json.loads((ROOT / "models" / "model_meta.json").read_text(encoding="utf-8"))
+    thr = float(meta["threshold"])
+    from src.app.data import score_frame
+
+    scored = score_frame(clean_df)
+    touched = scored[scored["ChurnProbability"] >= thr]
+    n_touch = len(touched)
+    n_hit = int((touched["ChurnFlag"] == 1).sum())
+    expected_recover = float((touched["ChurnProbability"] * touched["MonthlyCharges"] * 12).sum()) * 0.30
+
+    text = _read(README)
+    assert f"{n_touch:,}" in text, f"README 未写全量触达 {n_touch:,} 人"
+    assert f"{n_hit:,}" in text, f"README 未写全量命中 {n_hit:,} 人"
+    assert _has_number(text, expected_recover / 10_000), \
+        f"README 未写全量期望挽回 {expected_recover / 10_000:.1f} 万"
+
+
 # ---------------------------------------------------------------- 价值分层口径
 
 def test_value_segment_single_source_of_truth():

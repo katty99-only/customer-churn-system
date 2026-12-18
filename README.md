@@ -7,7 +7,9 @@
 
 ## 1. 一句话结论
 
-**26.54% 的客户已经流失，而流失集中在"月付合同 × 光纤 × 电子支票 × 入网不足半年"这群人身上；用 GradientBoosting 在测试集上做到 ROC-AUC 0.843、PR-AUC 0.660，按 5 分位触达 30% 的人可以覆盖约 71% 的流失客户，折算年化可挽留收入约 7.0 万元。**
+**26.54% 的客户已经流失，而流失集中在"月付合同 × 光纤 × 电子支票 × 入网不足半年"这群人身上；用 GradientBoosting 在测试集上做到 ROC-AUC 0.843、PR-AUC 0.660。**
+
+**这套模型怎么变成钱**：测试集（1,409 人）里按阈值 0.369 触达 30%（452 人），能抓住 68.4% 的流失客户、71.4% 的流失月费，30% 挽留率下年化约 7.0 万；把同一阈值放到全量 7,043 人池，触达 2,150 人、命中 1,336 人（精确率 62.1%、覆盖 71.5%），期望挽回 36.0 万、投入 12.9 万、净 23.1 万（ROI 2.79）。
 
 ---
 
@@ -15,7 +17,7 @@
 
 1. **不是"跑个模型"，而是做了一条能对账的数据链**：原始 CSV 指纹 → 清洗宽表（SHA-256 固定）→ MySQL 四表 + 宽视图 → BI 星型语义层 → 卡片数字，每一层的数字都能用 SQL 或测试复算出来。
 2. **模型评估严谨**：8 组配置（4 算法 × 是否 SMOTE）各做 5 折交叉验证，按 **CV PR-AUC** 选型；测试集**只评估一次**；阈值不是 0.5 而是按业务成本在 CV 内选定（0.369）；同时给出混淆矩阵、提升十分位、SHAP 归因和 Top200 名单。
-3. **有工程约束，不靠"我本地能跑"**：46 条自动化测试锁住数据口径与模型指标，一行命令即可回归；原始数据只读，预处理只在训练折内拟合，无信息泄漏。
+3. **有工程约束，不靠"我本地能跑"**：47 条自动化测试锁住数据口径与模型指标，一行命令即可回归；原始数据只读，预处理只在训练折内拟合，无信息泄漏。
 
 ---
 
@@ -107,7 +109,7 @@ powershell -File scripts\start_app.ps1
 # 5) 生成 PDF 报告
 .\.venv\Scripts\python.exe -m src.report.build_report
 
-# 6) 跑全量测试（46 条）
+# 6) 跑全量测试（47 条）
 .\.venv\Scripts\python.exe -m pytest tests -q
 ```
 
@@ -117,14 +119,14 @@ powershell -File scripts\start_app.ps1
 
 | 交付物 | 路径 | 状态 |
 | --- | --- | --- |
-| 交互式分析系统（7 页） | `src/app/app.py` | ✅ 冒烟 8/8、pytest 46/46 |
+| 交互式分析系统（7 页） | `src/app/app.py` | ✅ 冒烟 8/8、pytest 47/47 |
 | 统一视觉层（设计令牌 + 组件 + 全站样式） | `src/app/ui.py`、`.streamlit/config.toml` | ✅ 七页三视口 0 横向溢出、0 控制台错误 |
 | UI 自动化回归与截图 | `scripts/ui_qa.py`、`scripts/ui_shot.py`、`reports/ui_preview/` | ✅ `python -m scripts.ui_qa` / `ui_shot` |
 | PDF 分析报告（10 页，含预算—收益测算） | `reports/客户流失分析报告.pdf` | ✅ |
 | MySQL 数仓 + 业务 SQL | `sql/`、`reports/sql_results/` | ✅ 24 条全跑通 |
 | 模型与解释 | `models/`、`reports/figures/1*.png` | ✅ |
 | Power BI 看板（4 页） | `powerbi/churn_dashboard.pbix` | 🟡 第 1 页 4 张 KPI 卡已建，其余页按 `docs/powerbi_build_guide.md` 收尾 |
-| 自动化测试 | `tests/`、`reports/docs/test_report.md` | ✅ 46/46 |
+| 自动化测试 | `tests/`、`reports/docs/test_report.md` | ✅ 47/47 |
 | 运营名单导出（CSV + Excel 工作簿） | `src/app/exports.py`、`scripts/export_risk_list.py`、`reports/risk_list/` | ✅ 全量 7,043 人，含优先级/金额/动作/预算测算/口径说明 |
 | 预算—收益测算器（边际收益定触达量） | `src/app/roi.py`、业务建议页第五节 | ✅ 可调预算/成本/挽留率，输出建议触达量与 ROI |
 | 面试材料 | `docs/interview_qa.md`、`docs/resume_bullets.md`、`docs/demo_script.md` | ✅ |
@@ -140,6 +142,6 @@ Python 3.11.5 · pandas 2.2.3 · scikit-learn 1.5.2 · imbalanced-learn 0.12.4 �
 ## 9. 边界与免责声明
 
 - 数据集仅含"是否已流失"的历史标签，不含客户主观意愿与挽留实验结果；模型输出是**基于历史特征的流失风险估计**，不等同于真实离职概率。
-- 业务收益（年化 69,965）是**假设 30% 挽留成功率**下的情景测算，不是实测收益，报告与问答中均按情景口径表述。
+- 业务收益（测试集口径年化 69,965 / 全量口径期望挽回 36.0 万）都是**假设 30% 挽留成功率**下的情景测算，不是实测收益，报告与问答中均按情景口径表述。
 - 本项目为个人求职作品集，业务背景为假设情境，用于承载真实数据的分析框架。
 - 详细口径与已知缺陷见 `PROJECT_PROGRESS.md` 与 `reports/docs/test_report.md`。

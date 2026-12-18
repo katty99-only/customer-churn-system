@@ -150,7 +150,7 @@ def page_intro() -> None:
                 f'{text}</div></div>',
                 unsafe_allow_html=True,
             )
-    st.caption("交付物：Streamlit 应用（本页）· Power BI 四页看板 · PDF 分析报告 · 自动化测试 46 条")
+    st.caption("交付物：Streamlit 应用（本页）· Power BI 四页看板 · PDF 分析报告 · 自动化测试 47 条")
 
 
 # --------------------------------------------------------------------------- 2
