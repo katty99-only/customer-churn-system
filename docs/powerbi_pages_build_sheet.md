@@ -44,7 +44,7 @@ SWITCH(
 )
 ```
 
-阈值来自 `src/analysis/eda.py` 的 `pd.cut(bins=[-1, 1500, 4000, inf])`，**不要改**，否则和 Streamlit「客户分群」页对不上（A 1,648 / B 2,491 / C 2,904）。
+阈值来自 `src/analysis/eda.py` 的 `pd.cut(bins=[-1, 1500, 4000, inf])`，**不要改**，否则和 Streamlit「客户分群」页对不上（A 1,648 / B 1,723 / C 3,672）。
 
 ---
 
@@ -77,7 +77,7 @@ SWITCH(
 
 **V4 注意**：7,043 个点会糊成一片，格式里把「标记」直径调到 4、透明度 60%，图例只留 `Churn` 两个值。
 
-**验收**（切片器全清空时）：S3 的三个值人数 1,648 / 2,491 / 2,904；V1 左上角格（Month-to-month × Fiber optic）流失率应为 **0.5461**（54.6%）；V2 里 Electronic check 段红色占比最高。
+**验收**（切片器全清空时）：S3 的三个值人数 1,648 / 1,723 / 3,672；V1 左上角格（Month-to-month × Fiber optic）流失率应为 **0.5461**（54.6%）；V2 里 Electronic check 段红色占比最高。
 
 ---
 
