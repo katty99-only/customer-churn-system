@@ -67,8 +67,12 @@ def load_customers() -> tuple[pd.DataFrame, str]:
 
     # 价值分层 / 月费分箱：无论来自 MySQL 还是 CSV，都在应用层按固定口径重算，
     # 保证两条数据路径出来的图完全一致（CSV 里的 MonthlyBucket 也是同一口径，重算不改变结论）
+    #
+    # 阈值 1500 / 4000 必须与 src/analysis/eda.py、src/report/build_report.py、Power BI 文档
+    # 保持一致：A(>4000) 1,648 / B(1500~4000) 1,723 / C(<=1500) 3,672。
+    # 2026-12-18 曾用 1000 作 B/C 边界，导致应用显示 B 2,491 / C 2,904，与报告对不上，已统一为 1500。
     df["ValueSegment"] = pd.cut(
-        df["TotalCharges"], bins=[-1, 1000, 4000, 1e9], labels=["C", "B", "A"]
+        df["TotalCharges"], bins=[-1, 1500, 4000, 1e9], labels=["C", "B", "A"]
     )
     df["MonthlyBucket"] = pd.cut(
         df["MonthlyCharges"], bins=[0, 35, 70, 100, 1e9], labels=["<35", "35-70", "70-100", "100+"]

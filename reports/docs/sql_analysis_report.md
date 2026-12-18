@@ -1,6 +1,6 @@
 # SQL 分析结果报告（阶段三）
 
-- 生成时间：2026-12-18T12:16:56
+- 生成时间：2026-12-18T18:54:36
 - 数据源：MySQL 8.0.28 / 库 `churn_analytics`
 - 执行方式：`python scripts/run_sql_analysis.py`（逐条真实执行，非伪代码）
 

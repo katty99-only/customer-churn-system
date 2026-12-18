@@ -82,3 +82,27 @@
 > 关于 RFM：本数据只有 `MonthlyCharges`（当前月费）与 `TotalCharges`（累计费用），
 > **没有订单频次、没有最近一次消费时间**。因此只能构造"M（金额）+ 生命周期"的简化价值分层，
 > 不得称为标准 RFM。这一点会在阶段四的客户分群分析与报告中明确标注。
+
+---
+
+## 四、建模宽表新增的 9 个派生字段
+
+原始 21 列 + 9 个派生列 = `data/processed/churn_clean.csv` 的 **30 列**。
+全部由 `src/data/data_cleaning.py` 的「步骤 4 / 5 / 9」生成，两次运行输出 SHA-256 一致。
+
+| # | 新增字段 | 计算口径 | 用途与注意 |
+|---|---|---|---|
+| 1 | `SeniorCitizen_label` | `SeniorCitizen==1 → "Yes"`，否则 `"No"` | 只做报表可读，原 0/1 列保留供建模 |
+| 2 | `ChurnFlag` | `Churn: Yes→1 / No→0` | 建模标签，**禁止入特征** |
+| 3 | `IsNewCustomer` | `tenure == 0` | 标记当月新客，共 **11 人**（恰为 TotalCharges 缺失的那批） |
+| 4 | `AvgMonthlyValue` | `tenure>0 ? TotalCharges/tenure : MonthlyCharges` | 历史平均月付费；新客用当前月费兜底，避免除零 |
+| 5 | `ServiceCount` | 电话 + 多线路 + 6 项增值服务中取值为 `Yes` 的个数（0~8） | 服务广度；与流失**非线性**相关（0 项最高 43.8%，8 项最低 5.3%） |
+| 6 | `HasInternet` | `InternetService != "No"` | 区分"无网络"客户，避免与"未购买增值服务"混淆 |
+| 7 | `TenureBucket` | `pd.cut([-1,6,12,24,48,72])` → 0-6月 / 7-12月 / 13-24月 / 25-48月 / 49-72月 | 生命周期分析；`0-6月` 桶流失率 52.9% |
+| 8 | `MonthlyBucket` | `pd.cut([0,35,70,90,120], right=False)` → 低档 / 中低档 / 中高档 / 高档 | 等宽分箱，边界不随样本漂移 |
+| 9 | `ContractMonths` | Month-to-month=1 / One year=12 / Two year=24 | 把合同的"刚性"量化成月数 |
+
+> 注意两个易混点：
+> - **`TenureBucket` 的 0-6 月是闭区间**（含第 6 个月），所以它的 52.9% 与报告里"0–5 个月 54.3%"
+>   是两种分箱，不是矛盾；报告用 6 个月等宽分箱（0–5 / 6–11 / …），应用图表用上表这 5 档。
+> - `ServiceCount` 的口径含 `PhoneService` 与 `MultipleLines`，所以满值是 8 而不是 6。
