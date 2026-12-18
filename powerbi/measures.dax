@@ -1,0 +1,65 @@
+// =============================================================
+// measures.dax —— Power BI 度量值库（直接粘进「新建度量值」即可）
+// 模型：单表 churn_clean（7,043 行），或 bi_fact_customer（星型模型同名字段）
+// 约定：所有比率都用 DIVIDE，避免除零；金额统一保留 2 位。
+// =============================================================
+
+// ---------- 规模 ----------
+客户数 = COUNTROWS('churn_clean')
+
+流失客户数 = CALCULATE([客户数], 'churn_clean'[ChurnFlag] = 1)
+
+留存客户数 = CALCULATE([客户数], 'churn_clean'[ChurnFlag] = 0)
+
+流失率 = DIVIDE([流失客户数], [客户数])
+
+留存率 = 1 - [流失率]
+
+// ---------- 收入 ----------
+月度收入 = SUM('churn_clean'[MonthlyCharges])
+
+流失客户月度收入 = CALCULATE([月度收入], 'churn_clean'[ChurnFlag] = 1)
+
+流失收入占比 = DIVIDE([流失客户月度收入], [月度收入])
+
+年化流失金额 = [流失客户月度收入] * 12
+
+ARPU = DIVIDE([月度收入], [客户数])
+
+人均累计贡献 = DIVIDE(SUM('churn_clean'[TotalCharges]), [客户数])
+
+// ---------- 生命周期 ----------
+平均在网月数 = AVERAGE('churn_clean'[tenure])
+
+新客数 = CALCULATE([客户数], 'churn_clean'[tenure] <= 6)
+
+新客流失率 = DIVIDE(CALCULATE([流失客户数], 'churn_clean'[tenure] <= 6), [新客数])
+
+// ---------- 结构对比（用于卡片里的"最高/最低"提示） ----------
+最高流失合同 = 
+VAR t = ADDCOLUMNS(VALUES('churn_clean'[Contract]), "@r", CALCULATE([流失率]))
+RETURN MAXX(TOPN(1, t, [@r], DESC), 'churn_clean'[Contract])
+
+最高流失合同流失率 =
+MAXX(
+    ADDCOLUMNS(VALUES('churn_clean'[Contract]), "@r", CALCULATE([流失率])),
+    [@r]
+)
+
+// ---------- 动态标题（切片器联动时标题跟着变） ----------
+动态标题_合同 = "合同类型：" & SELECTEDVALUE('churn_clean'[Contract], "全部")
+
+// ---------- 风险分层（若接入模型打分列 ChurnProbability） ----------
+高风险客户数 =
+CALCULATE([客户数], 'churn_clean'[ChurnProbability] >= 0.6)
+
+高风险命中率 =
+DIVIDE(CALCULATE([流失客户数], 'churn_clean'[ChurnProbability] >= 0.6), [高风险客户数])
+
+高风险收入敞口 =
+CALCULATE([月度收入], 'churn_clean'[ChurnProbability] >= 0.6)
+
+// ---------- 环比/占比辅助（无日期表时的占比口径） ----------
+客户结构占比 = DIVIDE([客户数], CALCULATE([客户数], ALLSELECTED('churn_clean'[Contract])))
+
+收入结构占比 = DIVIDE([月度收入], CALCULATE([月度收入], ALLSELECTED('churn_clean'[Contract])))

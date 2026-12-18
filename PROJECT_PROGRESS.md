@@ -42,7 +42,7 @@ sqlalchemy 2.0.36  pymysql 1.1.1      streamlit 1.40.1
 | 三 | MySQL 数据库建设 + SQL 分析 | ✅ 完成 | 四表各 7,043 行、24 条 SQL 全部执行成功、`reports/docs/sql_analysis_report.md` |
 | 四 | Python 探索性分析（EDA + 分群） | ✅ 完成 | 11 张图、`reports/docs/eda_summary.md`、`notebooks/exploratory_analysis.ipynb`（已执行） |
 | 五 | 机器学习流失预测 | ✅ 完成 | 8 组配置交叉验证、`models/churn_model.pkl`、`reports/docs/model_evaluation_report.md`、`notebooks/churn_prediction.ipynb`（已执行） |
-| 六 | Power BI 看板 | ⬜ 未开始 | — |
+| 六 | Power BI 看板 | ⏳ 部分完成 | ✅ 语义层视图（6 个，已对账）+ DAX 库 + 四页版式手册；⬜ `.pbix` 待按手册构建（自动化绑定 CU 超时，见 D-07） |
 | 七 | Streamlit 交互系统 | ✅ 完成 | 7 页全部通过 AppTest 冒烟测试（8/8），真实 MySQL 数据源 + CSV 兜底 |
 | 八 | 业务分析报告 | ⬜ 未开始 | — |
 | 九 | 测试与质量验收 | ⬜ 未开始 | — |
@@ -198,6 +198,7 @@ sqlalchemy 2.0.36  pymysql 1.1.1      streamlit 1.40.1
 | D-04 | 6 个服务字段含 "No internet service" | 保留原值做业务分析；建模统一入 OneHot，不做合并 | ✅ 已完成 |
 | D-05 | 无 RFM 所需字段 | 客户分群改为「价值 M + 生命周期 L」二维分层，禁止称标准 RFM | ✅ 已完成 |
 | D-06 | joblib 并行崩溃 `UnicodeEncodeError: 'ascii'` | 根因：memmapping 临时目录路径含中文。解决：设 `JOBLIB_TEMP_FOLDER=D:\churn_tmp`（纯 ASCII）；运行 Python 前统一 `$env:TEMP="D:\churn_tmp"` | ✅ 已解决 |
+| D-07 | Power BI 无法用自动化构建 `.pbix` | 该版本为 WebView2 外壳，CU 读取控件树连续超时（`getApp` 按路径、`listWindows` 按 PID 均 60~120s 超时）；Power BI 的 MySQL 连接器需装 MySQL Connector/NET 且写 C 盘，与"C 盘零写入"冲突。**决策**：交付「语义层视图 + DAX 度量库 + 四页版式手册」，`.pbix` 由人工按手册 15–20 分钟构建，CSV 直连方案零驱动依赖 | → 手册已交付，`.pbix` 待构建 |
 
 ---
 
