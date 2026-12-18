@@ -1,7 +1,13 @@
 # 客户流失分析及预测系统（Customer Churn Analytics & Prediction）
 
+[![tests](https://img.shields.io/badge/pytest-60%20passed-brightgreen)](#9-怎么跑)
+[![python](https://img.shields.io/badge/python-3.11-blue)](deploy/requirements-lock.txt)
+[![license](https://img.shields.io/badge/data-IBM%20Telco%20(public)-lightgrey)](docs/metrics_dictionary.md)
+[![demo](https://img.shields.io/badge/demo-2m58s%20video-orange)](docs/demo_video.md)
+
 > 电信行业客户流失的端到端项目：**数据清洗 → MySQL 数仓与业务 SQL → EDA 与分群 → 机器学习风险评分 → Streamlit 交互系统 → Power BI 看板 → 分析报告**。
 > 数据为 IBM 官方公开数据集 *Telco Customer Churn*（真实、可追溯），代码与结果全部可复现。
+> 仓库：<https://github.com/katty99-only/customer-churn-system>　演示视频：`reports/demo/客户流失分析系统_演示视频.mp4`
 
 ---
 

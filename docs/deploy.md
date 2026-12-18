@@ -62,14 +62,13 @@ docker compose up -d --build
 
 前置：仓库推到 GitHub（公开），且**包含** `data/processed/churn_clean.csv` 与 `models/churn_model.pkl`。
 
-```bash
-git remote add origin https://github.com/<你的账号>/customer-churn-system.git
-git push -u origin master
-```
+✅ 这一步已经做完了：<https://github.com/katty99-only/customer-churn-system>（public，237 个文件，master 分支）。
+本机推 GitHub 时踩到一个坑，记在这里省得下次再调：`git push` 报 `Recv failure: Connection was reset`，
+改用 `git config http.version HTTP/1.1` 即可（已在仓库里配好）。
 
 然后：
 
-1. 打开 https://share.streamlit.io → New app → 选仓库与分支。
+1. 打开 https://share.streamlit.io → New app → 选 `katty99-only/customer-churn-system`、分支 `master`。
 2. **Main file path** 填 `src/app/app.py`（不是根目录的 `app.py`，本项目入口在 `src/app/`）。
 3. Python 版本选 3.11；`requirements` 默认读根目录，可在 Advanced settings 里改指向 `deploy/requirements-lock.txt`
    （或把该文件复制成根目录 `requirements.txt`，云平台只认这个文件名）。
