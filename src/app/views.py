@@ -150,7 +150,7 @@ def page_intro() -> None:
                 f'{text}</div></div>',
                 unsafe_allow_html=True,
             )
-    st.caption("交付物：Streamlit 应用（本页）· Power BI 四页看板 · PDF 分析报告 · 自动化测试 52 条")
+    st.caption("交付物：Streamlit 应用（本页）· Power BI 四页看板 · PDF 分析报告 · 自动化测试 60 条")
 
 
 # --------------------------------------------------------------------------- 2
@@ -529,26 +529,23 @@ def page_predict() -> None:
             else:
                 st.success("① 常规维护即可；② 可做升级销售（叠加流媒体或提速）。")
 
-        ui.section("为什么会流失（SHAP 局部解释）", "只显示影响最大的 8 项")
-        st.caption("红色向右＝推高流失概率；蓝色向左＝拉低流失概率。")
+        ui.section("为什么会流失（SHAP 局部解释）", "按原始特征聚合，只显示影响最大的 8 项")
+        st.caption("红色向右＝推高流失概率；蓝色向左＝拉低流失概率。数值单位是对数几率，可相加。")
         try:
-            import shap
+            from src.app import explain as explain_mod
 
-            pre, clf = model.named_steps["preprocessor"], model.named_steps["classifier"]
-            names = list(pre.get_feature_names_out())
-            sv = shap.TreeExplainer(clf).shap_values(pre.transform(X))
-            sv = sv[1] if isinstance(sv, list) else sv
-            contrib = pd.Series(sv[0], index=names).sort_values()
-            pick = pd.concat([contrib.head(4), contrib.tail(4)]).sort_values()
+            detail = explain_mod.local_table(model, X, raw=pd.DataFrame([row]), top_k=8)
+            detail = detail.sort_values("SHAP")
             fig = go.Figure(go.Bar(
-                x=pick.values, y=pick.index, orientation="h",
-                marker_color=[COLOR_CHURN if v > 0 else COLOR_STAY for v in pick.values],
-                text=[f"{v:+.3f}" for v in pick.values], textposition="outside",
+                x=detail["SHAP"], y=detail["特征"], orientation="h",
+                marker_color=[COLOR_CHURN if v > 0 else COLOR_STAY for v in detail["SHAP"]],
+                text=[f"{v:+.2f}" for v in detail["SHAP"]], textposition="outside",
             ))
-            fig.update_layout(title="该客户的流失驱动因素", xaxis_title="SHAP 值", yaxis_title="",
-                              showlegend=False)
+            fig.update_layout(title="该客户的流失驱动因素（相对典型客户）",
+                              xaxis_title="SHAP（对数几率）", yaxis_title="", showlegend=False)
             _layout(fig, 380)
             st.plotly_chart(fig, use_container_width=True)
+            st.caption(f"一句话解释：{explain_mod.top_reasons_text(detail.sort_values('SHAP', key=abs, ascending=False), 3)}")
         except Exception as exc:  # noqa: BLE001
             st.warning(f"SHAP 解释不可用：{exc}")
 
@@ -562,14 +559,26 @@ def page_predict() -> None:
             from src.data.data_cleaning import clean
 
             raw = pd.read_csv(BASE_DIR / "data" / "raw" / "Telco-Customer-Churn.csv", nrows=300)
-            _render_batch(score_frame(clean(raw)[0]))
+            _render_batch(_scored_with_reasons(clean(raw)[0]))
         if up is not None:
             try:
                 from src.data.data_cleaning import clean
 
-                _render_batch(score_frame(clean(pd.read_csv(up))[0]))
+                _render_batch(_scored_with_reasons(clean(pd.read_csv(up))[0]))
             except Exception as exc:  # noqa: BLE001
                 st.error(f"处理失败：{exc}")
+
+
+def _scored_with_reasons(df: pd.DataFrame) -> pd.DataFrame:
+    """打分 + 主因列。SHAP 失败时退回不带主因的结果，不让整页崩。"""
+    from src.app import explain as explain_mod
+
+    scored = score_frame(df)
+    try:
+        return explain_mod.add_reasons(load_model(), df, scored, k=3)
+    except Exception as exc:  # noqa: BLE001
+        st.warning(f"主因列生成失败（其余结果照常可用）：{exc}")
+        return scored
 
 
 def _render_batch(scored: pd.DataFrame) -> None:
@@ -587,7 +596,7 @@ def _render_batch(scored: pd.DataFrame) -> None:
 
     show = scored.sort_values("ChurnProbability", ascending=False)
     cols = [c for c in ["customerID", "tenure", "Contract", "InternetService", "MonthlyCharges",
-                        "ChurnProbability", "RiskBand"] if c in show.columns]
+                        "ChurnProbability", "RiskBand", "主因"] if c in show.columns]
     st.dataframe(show[cols].head(100), use_container_width=True, height=320, hide_index=True)
     c1, c2 = st.columns(2)
     with c1:

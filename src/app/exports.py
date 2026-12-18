@@ -9,9 +9,10 @@ from __future__ import annotations
 from io import BytesIO
 
 import pandas as pd
+from openpyxl.utils import get_column_letter
 
 LIST_COLUMNS = [
-    "优先级", "customerID", "ChurnProbability", "RiskBand", "tenure",
+    "优先级", "customerID", "ChurnProbability", "RiskBand", "主因", "tenure",
     "Contract", "InternetService", "PaymentMethod", "MonthlyCharges",
     "年化价值", "期望年损失", "建议动作",
 ]
@@ -24,13 +25,19 @@ ACTIONS = {
 
 
 def build_risk_frame(scored: pd.DataFrame) -> pd.DataFrame:
-    """按流失概率降序整理名单，补优先级、金额与动作。"""
+    """按流失概率降序整理名单，补优先级、金额与动作。
+
+    若传进来的表里有「主因」（由 src.app.explain 生成），一并带出——
+    外呼时第一句话就有依据，而不是只给一个概率。
+    """
     df = scored.sort_values("ChurnProbability", ascending=False).copy()
     df["优先级"] = range(1, len(df) + 1)
     df["年化价值"] = (df["MonthlyCharges"] * 12).round(2)
     df["期望年损失"] = (df["ChurnProbability"] * df["MonthlyCharges"] * 12).round(2)
     df["建议动作"] = df["RiskBand"].astype(str).map(ACTIONS).fillna(ACTIONS["低风险"])
     df["ChurnProbability"] = df["ChurnProbability"].round(4)
+    if "主因" not in df.columns:
+        df["主因"] = ""
     return df[LIST_COLUMNS]
 
 
@@ -114,8 +121,15 @@ def build_workbook(
             if name not in writer.sheets:
                 continue
             ws = writer.sheets[name]
-            for col, width in zip("ABCDEFGH", (10, 22, 16, 22, 18, 22, 60, 16)):
-                ws.column_dimensions[col].width = width
+            # 名单列较多，按列名给宽度，避免「主因」被挤成一列字
+            widths = {"优先级": 8, "customerID": 20, "ChurnProbability": 14, "RiskBand": 10,
+                      "主因": 72, "tenure": 8, "Contract": 18, "InternetService": 14,
+                      "PaymentMethod": 24, "MonthlyCharges": 14, "年化价值": 12,
+                      "期望年损失": 14, "建议动作": 46, "项目": 22, "说明": 90}
+            for c_idx, cell in enumerate(ws[1], start=1):
+                head = cell.value
+                if head in widths:
+                    ws.column_dimensions[get_column_letter(c_idx)].width = widths[head]
             ws.freeze_panes = "A2"
     return buf.getvalue()
 

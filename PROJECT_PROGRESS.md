@@ -45,7 +45,7 @@ sqlalchemy 2.0.36  pymysql 1.1.1      streamlit 1.40.1
 | 六 | Power BI 看板 | ✅ 完成 | `powerbi/churn_dashboard.pbix`（413,870 B，4 页 33 个视觉对象，Power BI 实测「第 4 页(共 4 页)」）+ PBIP 文本工程 + `powerbi/churn_dashboard_4pages.pbit`；证据 `reports/powerbi/churn_dashboard_4pages.pdf`（4 页）与 4 张 3075×1763 截图；`verify_all` 产物体检含「Power BI 看板」自动校验 |
 | 七 | Streamlit 交互系统 | ✅ 完成 | 7 页全部通过 AppTest 冒烟测试（8/8），真实 MySQL 数据源 + CSV 兜底；✅ 2026-12-18 增补"运营名单导出"：业务建议页/批量打分页均可导出 Excel 工作簿（风险名单/分层汇总/预算测算/口径说明），另有 CLI `scripts/export_risk_list.py`；✅ 增补"预算—收益测算器"：按边际收益算最优触达量，可调预算/成本/挽留率 |
 | 八 | 业务分析报告（PDF） | ✅ 完成 | `reports/客户流失分析报告.pdf`（10 页，2.28 MB，含 9 张图 / 5 张表，已逐页目视核验） |
-| 九 | 测试与质量验收 | ✅ 完成 | `tests/`（5 个文件 52 条用例，全绿）、`reports/docs/test_report.md`、`pytest.ini` |
+| 九 | 测试与质量验收 | ✅ 完成 | `tests/`（6 个文件 60 条用例，全绿）、`reports/docs/test_report.md`、`pytest.ini` |
 | 十 | GitHub / 简历 / 作品集 | ✅ 完成 | `README.md`（重写）、`docs/architecture.md`、`docs/resume_bullets.md`、`docs/interview_qa.md`、`docs/demo_script.md`、`reports/figures/00_architecture.png` |
 
 ---
@@ -524,7 +524,22 @@ sqlalchemy 2.0.36  pymysql 1.1.1      streamlit 1.40.1
 | 踩坑六：保存对话框选中项劫持文件名 | 「另存为」对话框里若列表有文件处于选中态，**文件名编辑框的内容会被忽略**，保存时按选中项覆盖（本轮撞到会覆盖 `churn_dashboard_v1_4cards.pbix`）。解法：先点目录再点空白取消选中，或先把旧文件复制到临时目录备份、允许覆盖后再换名还原 |
 | 自查抓到的口径错 | 行动页文案手写「A 层降 14.8% / 贡献 60.0%」，而看板现算是 **14.7% / 59.9%**（pandas 复核 14.745% / 59.948%）。改文案 → 重生成 PBIP → 重导 pbit → 重存 pbix，当前 pbix 内已是修正值 |
 | 自动校验 | `verify_all` 产物体检新增「**Power BI 看板**」：4 页 / 视觉对象 ≥25 / 含 `流失率·月度收入·A层流失率` / 视觉对象实际引用度量 ≥10 / pbix >400 KB。`tests/test_07_doc_consistency.py` 新增 3 条（页数与每页视觉对象数、度量能在 TMDL 解析、pbix+pbit+PDF+4 PNG 齐备），用例总数 47 → **52**（页数/度量 3 条 + DAX 库同源 1 条 + 行动文案现算 1 条） |
-| 文档同步 | `reports/powerbi/README.md` 全文重写为「已完成」并补复现步骤与踩坑清单；README / architecture / demo_script / interview_qa / resume_bullets 的测试条数统一改 52（47 → 52，新增 5 条 PBIP/Power BI 用例）；本表阶段六、阶段九状态更新 |
+| 文档同步 | `reports/powerbi/README.md` 全文重写为「已完成」并补复现步骤与踩坑清单；README / architecture / demo_script / interview_qa / resume_bullets 的测试条数统一改 60（47 → 52 → 60，新增 5 条 PBIP/Power BI 用例 + 8 条 SHAP 归因用例）；本表阶段六、阶段九状态更新 |
+
+### 10.21 SHAP 归因进名单（2026-12-18 晚）
+
+阶段六收口后补的一层：模型给概率，名单得给理由，否则运营拿到 0.93 也不知道开口说什么。
+
+| 项 | 内容 |
+|---|---|
+| 新增模块 | `src/app/explain.py`：固定背景的 TreeExplainer + 按原始特征聚合 + 中文口语化（`在网月数 1 个月（推高 +0.85）`） |
+| 抓到的真问题 | 原来直接 `TreeExplainer(clf).shap_values(X)`，**背景就是传进来的这一批数据**，同一客户单独算 −0.64（拉低）、混进 7043 行算 −0.63、放进 3 行小批次算 **+0.57（推高）**——方向反了。这种数放进名单会直接误导外呼话术 |
+| 修法 | ① 背景固定为清洗数据分层抽样 200 行（`random_state=42`），不再随批次变化；② 同一原始特征的所有独热列相加再解释（单看 `Contract_Month-to-month` 会被 tenure/TotalCharges 分摊信用而出现反直觉符号）；③ 关掉 shap 自带的可加性断言（它拿 predict_proba 比 log-odds，分类器上误报），改用自写的 `additivity_check` 对 `decision_function` 校验 |
+| 实测 | 稳定性：同客户单独算 vs 混批算最大差 **0.0**；可加性：base+ΣSHAP 与 decision_function 最大误差 **3.5e-08**；方向一致率 **100%**（月付 +0.58 / 两年合约 −1.02 / 光纤 +0.27 / 电子支票 +0.19 / 新客 tenure +0.61）；全量 7043 行出主因 **12.5s** |
+| 下游打通 | `exports.build_risk_frame`/`build_csv`/`build_workbook` 带「主因」列（xlsx 列宽 72）；`scripts/export_risk_list.py` 默认生成主因；Streamlit 批量打分结果表与 CSV 下载带主因；单客户页改用同一模块（原写法也是单行当背景，同病） |
+| 名单实测 | `reports/risk_list/客户流失风险名单_2026-12-18.xlsx` 654,785 B、CSV 2,018,687 B，7,043 行零空主因，概率单调降，平均 57.3 字/条 |
+| 用例 | 新增 `tests/test_08_explain.py` 8 条，52 → **60** 全绿；`test_07` 的"文档条数=实际收集数"断言同步把 README / demo_script / architecture / interview_qa / resume_bullets / 架构图 改成 60 |
+| 明确没做 | 没做 SHAP 交互图（force plot 在 Streamlit 里渲染不稳），只做静态条形图 + 文字主因；没做批量解释的缓存（12.5s 每次重算，量级可接受，真要上生产再加 parquet 缓存） |
 
 ### 10.5 下一步（可选，非阻塞）
 

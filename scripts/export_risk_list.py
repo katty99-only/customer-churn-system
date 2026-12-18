@@ -15,7 +15,7 @@ import argparse
 from datetime import date
 from pathlib import Path
 
-from src.app.data import load_customers, load_meta, score_frame
+from src.app.data import load_customers, load_meta, load_model, score_frame
 from src.app.exports import build_csv, build_summary, build_workbook
 
 OUT_DIR = Path(__file__).resolve().parents[1] / "reports" / "risk_list"
@@ -37,6 +37,18 @@ def main() -> int:
     scored = score_frame(df)
     if args.top > 0:
         scored = scored.sort_values("ChurnProbability", ascending=False).head(args.top).copy()
+        keep_idx = scored.index
+        explain_X = df.loc[keep_idx]
+    else:
+        explain_X = df
+
+    # 名单带「主因」：SHAP 归因，单位对数几率，按 |贡献| 取前 3 个原始特征
+    try:
+        from src.app.explain import add_reasons
+
+        scored = add_reasons(load_model(), explain_X, scored, k=3)
+    except Exception as exc:  # noqa: BLE001  解释失败不阻断名单交付
+        print(f"[WARN] 主因生成失败，名单将不含该列：{exc}")
 
     OUT_DIR.mkdir(parents=True, exist_ok=True)
     today = date.today().isoformat()
