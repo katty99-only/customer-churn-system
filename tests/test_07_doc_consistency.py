@@ -264,3 +264,12 @@ def test_report_artifacts_exist():
     assert f"{len(eda)} 张 EDA 图" in readme, f"README 的 EDA 图数应为 {len(eda)}"
     assert f"{len(model)} 张建模图" in readme, f"README 的建模图数应为 {len(model)}"
 
+    # 指标口径字典：必须存在，且与代码现算结果逐字一致（漂了就说明有人手改了字典或改了口径没重生成）
+    from scripts.build_metrics_dictionary import build_text
+
+    dict_path = DOCS / "metrics_dictionary.md"
+    assert dict_path.exists(), "缺少 docs/metrics_dictionary.md（python -m scripts.build_metrics_dictionary）"
+    assert _read(dict_path) == build_text(), \
+        "口径字典已过期：改了口径请重跑 python -m scripts.build_metrics_dictionary"
+
+

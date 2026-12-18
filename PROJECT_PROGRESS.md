@@ -482,6 +482,18 @@ sqlalchemy 2.0.36  pymysql 1.1.1      streamlit 1.40.1
 | 新断言（不加用例数，47 不变） | `test_report_artifacts_exist` 再扩三条：① 源码必须含 `contract_rate` / `pay_rate` / `net_rate` / `tenure_curve` / `auto_rate`；② 禁止出现「月付 42.7%」「两年 2.8%」「在网 0–5 个月流失率 54.3%」「电子支票 45.3%」「光纤客户流失 41.9%」「77.3% 真实流失」「是自动扣款的 2.7 倍」等写死串；③ README 的图数必须等于 `reports/figures` 实际文件数（1–11 为 EDA、12–18 为建模） |
 | 验证 | `python -m scripts.verify_all` 四关全绿：指纹 7043×21、pytest 47 条 37.2s、冒烟 8/8、产物 PDF 10 页 / 2,314 KB、模型 369 KB、架构图 319 KB、SQL 24 条、名单齐；PDF 第 2、4、5、6、8 页逐页目视核对（42.7% / 2.8% / 15 倍、54.3%→8.5% 曲线、60.0% 累计消费额、2.8 倍自动扣款） |
 
+### 10.18 指标口径字典（脚本生成，测试逐字校验）（2026-12-18，本轮新增）
+
+| 项 | 内容 |
+|---|---|
+| 动机 | 同一个数字散在 README、PDF、Streamlit 七页、Power BI 施工单、面试问答、简历、演示脚本、测试报告八类文件里。前四轮一直在"发现一处改一处"，本质仍是人工同步。这一轮换成"文档由代码生成" |
+| 新增 | `scripts/build_metrics_dictionary.py`：从 `churn_clean.csv`、`logs/eda_facts.json`、`models/eval_metrics.json`、`model_meta.json`、`reports/lift_by_decile.csv` 现算，再用 `src.app.data.score_frame` + `src.app.roi.simulate_budget` 复现全量口径，输出 `docs/metrics_dictionary.md`（7 节：客户与收入结构 / 单维度流失率 / 价值分层 / 模型 / 全量运营 / 风险分档 / 口径红线） |
+| 关键设计 | 字典里的风险分档、ROI、十分位都不是抄文档：`score_frame` 打全量分 → 分档统计人数、平均预测概率、年化价值、期望年损失；`simulate_budget(30 万)` 给出建议触达 3,067 人、命中 1,609、覆盖 86.1%、净 246,344、ROI 2.34。和网页、名单 xlsx 走的是同一份代码 |
+| 校验方式 | `python -m scripts.build_metrics_dictionary --check`；并在 `test_report_artifacts_exist` 里加一条：`docs/metrics_dictionary.md` 必须逐字等于 `build_text()` 的现算结果。**用例总数仍是 47**（只在已有用例里加断言） |
+| 顺带发现 | ① 字典第一次生成时暴露 `年化流失收入 1,669,570` 与风险分档"期望年损失合计 1,669,576.09"几乎相等——不是巧合，是模型概率校准良好的旁证（Σp·12·月费 ≈ 实际流失者 12·月费），已写进字典第 6 节语境；② 旧记录里"高风险 986 人（77.18%，年化敞口 706,705.92）"把**期望年损失**误称"年化敞口"（后者的正确值是 957,026.40），字典里两列分开列出 |
+| 文档接线 | README 第 6 节加第 8 步生成命令、第 7 节交付物加一行、目录结构加"指标口径字典"；`docs/interview_qa.md` Q18 由"三层治理"升级为"四层治理"，补第四层即字典 + 逐字比对 |
+| 验证 | `python -m scripts.verify_all` 全绿：48→仍 47 条（41.8s）、冒烟 8/8、PDF 10 页 / 2,314 KB。`--check` 通过 |
+
 ### 10.5 下一步（可选，非阻塞）
 
 1. Power BI 第 1 页 KPI 卡换装（人工 10 分钟，手册第七节）→ 第 2~4 页视觉对象。

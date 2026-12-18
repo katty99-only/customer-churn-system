@@ -73,7 +73,7 @@ customer-churn-system/
 ├── reports/
 │   ├── figures/        18 张分析图 + 架构图
 │   ├── sql_results/    24 条 SQL 的落盘结果
-│   └── docs/           数据质量、EDA、模型评估、SQL 分析、测试报告
+│   └── docs/           数据质量、EDA、模型评估、SQL 分析、测试报告、指标口径字典
 ├── powerbi/            churn_dashboard.pbix、measures.dax
 ├── docs/               数据源、数据字典、环境、Power BI 构建手册
 ├── logs/               eda_facts.json 等运行留痕
@@ -114,6 +114,9 @@ powershell -File scripts\start_app.ps1
 
 # 7) 一条命令做完四关体检（数据指纹 → 测试 → 应用冒烟 → 产物），约 55 秒
 .\.venv\Scripts\python.exe -m scripts.verify_all
+
+# 8) 刷新指标口径字典（docs/metrics_dictionary.md，改了口径必须重跑，测试会校验一致性）
+.\.venv\Scripts\python.exe -m scripts.build_metrics_dictionary
 ```
 
 ---
@@ -131,6 +134,7 @@ powershell -File scripts\start_app.ps1
 | Power BI 看板（4 页） | `powerbi/churn_dashboard.pbix` | 🟡 第 1 页 4 张 KPI 卡已建，其余页按 `docs/powerbi_build_guide.md` 收尾 |
 | 自动化测试 | `tests/`、`reports/docs/test_report.md` | ✅ 47/47 |
 | 一键回归体检（数据→测试→应用→产物） | `scripts/verify_all.py`、`reports/docs/verification_report.md` | ✅ 约 55 秒出结论，失败会写明原因 |
+| 指标口径字典（全站唯一数字来源，脚本生成） | `docs/metrics_dictionary.md`、`scripts/build_metrics_dictionary.py` | ✅ `python -m scripts.build_metrics_dictionary --check` 校验一致性 |
 | 运营名单导出（CSV + Excel 工作簿） | `src/app/exports.py`、`scripts/export_risk_list.py`、`reports/risk_list/` | ✅ 全量 7,043 人，含优先级/金额/动作/预算测算/口径说明 |
 | 预算—收益测算器（边际收益定触达量） | `src/app/roi.py`、业务建议页第五节 | ✅ 可调预算/成本/挽留率，输出建议触达量与 ROI |
 | 面试材料 | `docs/interview_qa.md`、`docs/resume_bullets.md`、`docs/demo_script.md` | ✅ |
