@@ -43,7 +43,7 @@ sqlalchemy 2.0.36  pymysql 1.1.1      streamlit 1.40.1
 | 四 | Python 探索性分析（EDA + 分群） | ✅ 完成 | 11 张图、`reports/docs/eda_summary.md`、`notebooks/exploratory_analysis.ipynb`（已执行） |
 | 五 | 机器学习流失预测 | ✅ 完成 | 8 组配置交叉验证、`models/churn_model.pkl`、`reports/docs/model_evaluation_report.md`、`notebooks/churn_prediction.ipynb`（已执行） |
 | 六 | Power BI 看板 | ⏳ 部分完成 | ✅ 语义层视图（6 个，已对账）+ DAX 库 + 四页版式手册 + **`powerbi\churn_dashboard.pbix`（382 KB，已导入 churn_clean 30 列，第 1 页 4 张 KPI 卡片图建成）**；✅ KPI 卡"千"缩写问题已定位并给出解法（文本度量值，卡1 实测显示 7,043）；⬜ 卡2~4 换装 + 第 2~4 页视觉对象 → 见 D-10 人工 10 分钟清单 |
-| 七 | Streamlit 交互系统 | ✅ 完成 | 7 页全部通过 AppTest 冒烟测试（8/8），真实 MySQL 数据源 + CSV 兜底 |
+| 七 | Streamlit 交互系统 | ✅ 完成 | 7 页全部通过 AppTest 冒烟测试（8/8），真实 MySQL 数据源 + CSV 兜底；✅ 2026-12-18 增补"运营名单导出"：业务建议页/批量打分页均可导出 Excel 工作簿（风险名单/分层汇总/口径说明），另有 CLI `scripts/export_risk_list.py` |
 | 八 | 业务分析报告（PDF） | ✅ 完成 | `reports/客户流失分析报告.pdf`（9 页，2.1 MB，含 8 张图 / 4 张表，已逐页目视核验） |
 | 九 | 测试与质量验收 | ✅ 完成 | `tests/`（4 个文件 27 条用例，全绿）、`reports/docs/test_report.md`、`pytest.ini` |
 | 十 | GitHub / 简历 / 作品集 | ✅ 完成 | `README.md`（重写）、`docs/architecture.md`、`docs/resume_bullets.md`、`docs/interview_qa.md`、`docs/demo_script.md`、`reports/figures/00_architecture.png` |
@@ -279,7 +279,29 @@ sqlalchemy 2.0.36  pymysql 1.1.1      streamlit 1.40.1
 | 演示脚本（5 分钟 / 12 分钟 / 录屏建议 / 现场追问） | `docs/demo_script.md` |
 | 测试报告 | `reports/docs/test_report.md` |
 
-### 10.3 下一步（可选，非阻塞）
+### 10.3 阶段七增补：运营名单导出（2026-12-18）
+
+**动机**：分析结论要能被"拿走执行"。原来只有一个 CSV 按钮，业务拿到后还得自己算优先级和金额。
+
+**做了什么**
+
+- 新增 `src/app/exports.py`：`build_risk_frame`（按概率降序 + 优先级编号 + 年化价值 + 期望年损失 + 分档动作）、`build_summary`（分层汇总）、`build_workbook`（xlsx 三表：风险名单 / 分层汇总 / 口径说明，冻结首行）、`build_csv`（utf-8-sig，双击不乱码）。
+- 业务建议页：保留"高风险 CSV"按钮，新增"完整名单工作簿（Excel · 全量 7,043 人）"。
+- 流失预测批量打分页：新增同样的 Excel 导出按钮。
+- 新增 CLI `scripts/export_risk_list.py`（支持 `--top N`），产物落 `reports/risk_list/`。
+- 新增 4 条测试 `tests/test_05_exports.py`，全量用例 27 → **31 条全绿**。
+
+**实测结果（2026-12-18，MySQL 数据源）**
+
+| 档位 | 客户数 | 占比 | 实际流失率 | 月费合计 | 期望年损失 |
+|---|---|---|---|---|---|
+| 高风险（≥0.60） | 986 | 14.00% | **77.18%** | 79,752.20 | 706,705.92 |
+| 中风险（阈值~0.60） | 1,164 | 16.53% | 49.40% | 85,342.15 | 494,151.09 |
+| 低风险（<阈值） | 4,893 | 69.47% | 10.89% | 291,022.25 | 468,719.08 |
+
+期望年损失合计 1,669,576.10。**高风险档实际流失率 77.18% 是大盘 26.54% 的 2.9 倍**，说明分档不是摆设。
+
+### 10.4 下一步（可选，非阻塞）
 
 1. Power BI 第 1 页 KPI 卡换装（人工 10 分钟，手册第七节）→ 第 2~4 页视觉对象。
 2. 如需出视频：按 `docs/demo_script.md` 录 5 分钟版。

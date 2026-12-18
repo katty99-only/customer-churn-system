@@ -452,8 +452,19 @@ def _render_batch(scored: pd.DataFrame) -> None:
     cols = [c for c in ["customerID", "tenure", "Contract", "InternetService", "MonthlyCharges",
                         "ChurnProbability", "RiskBand"] if c in show.columns]
     st.dataframe(show[cols].head(100), use_container_width=True, height=320, hide_index=True)
-    st.download_button("下载打分结果 CSV", show[cols].to_csv(index=False).encode("utf-8-sig"),
-                       file_name="churn_scored.csv", mime="text/csv")
+    c1, c2 = st.columns(2)
+    with c1:
+        st.download_button("下载打分结果 CSV", show[cols].to_csv(index=False).encode("utf-8-sig"),
+                           file_name="churn_scored.csv", mime="text/csv")
+    with c2:
+        from src.app.exports import build_workbook
+
+        st.download_button(
+            "下载完整名单工作簿（Excel）",
+            build_workbook(scored, load_meta()),
+            file_name="客户流失风险名单.xlsx",
+            mime="application/vnd.openxmlformats-officedocument.spreadsheetml.sheet",
+        )
 
 
 # --------------------------------------------------------------------------- 6
@@ -552,10 +563,24 @@ def page_advice() -> None:
     cols = ["customerID", "tenure", "Contract", "InternetService", "PaymentMethod",
             "MonthlyCharges", "ChurnProbability", "RiskBand"]
     st.dataframe(top[cols].head(50), use_container_width=True, hide_index=True)
-    st.download_button(
-        f"下载全部高风险客户（{len(top):,} 人）",
-        top[cols].to_csv(index=False).encode("utf-8-sig"),
-        file_name="high_risk_customers.csv", mime="text/csv",
-    )
+
+    from src.app.exports import build_csv, build_workbook
+
+    c1, c2 = st.columns(2)
+    with c1:
+        st.download_button(
+            f"下载全部高风险客户（{len(top):,} 人，CSV）",
+            top[cols].to_csv(index=False).encode("utf-8-sig"),
+            file_name="high_risk_customers.csv", mime="text/csv",
+        )
+    with c2:
+        st.download_button(
+            "下载完整名单工作簿（Excel · 全量 7,043 人）",
+            build_workbook(scored, meta),
+            file_name="客户流失风险名单.xlsx",
+            mime="application/vnd.openxmlformats-officedocument.spreadsheetml.sheet",
+            help="含「风险名单 / 分层汇总 / 口径说明」三个工作表，可直接发运营外呼",
+        )
+    st.caption("Excel 版按优先级编号，并给出年化价值与期望年损失，方便按预算决定先打谁。")
     st.caption(f"模型版本：{meta['model_name']}　阈值：{meta['threshold']:.3f}　"
                f"测试集 F1：{metrics['f1']:.4f}")

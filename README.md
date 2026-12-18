@@ -117,12 +117,13 @@ powershell -File scripts\start_app.ps1
 
 | 交付物 | 路径 | 状态 |
 | --- | --- | --- |
-| 交互式分析系统（7 页） | `src/app/app.py` | ✅ 冒烟 8/8、pytest 9/9 |
+| 交互式分析系统（7 页） | `src/app/app.py` | ✅ 冒烟 8/8、pytest 10/10 |
 | PDF 分析报告（9 页） | `reports/客户流失分析报告.pdf` | ✅ |
 | MySQL 数仓 + 业务 SQL | `sql/`、`reports/sql_results/` | ✅ 24 条全跑通 |
 | 模型与解释 | `models/`、`reports/figures/1*.png` | ✅ |
 | Power BI 看板（4 页） | `powerbi/churn_dashboard.pbix` | 🟡 第 1 页 4 张 KPI 卡已建，其余页按 `docs/powerbi_build_guide.md` 收尾 |
-| 自动化测试 | `tests/`、`reports/docs/test_report.md` | ✅ 27/27 |
+| 自动化测试 | `tests/`、`reports/docs/test_report.md` | ✅ 31/31 |
+| 运营名单导出（CSV + Excel 工作簿） | `src/app/exports.py`、`scripts/export_risk_list.py`、`reports/risk_list/` | ✅ 全量 7,043 人，含优先级/金额/动作/口径说明 |
 | 面试材料 | `docs/interview_qa.md`、`docs/resume_bullets.md`、`docs/demo_script.md` | ✅ |
 
 ---
