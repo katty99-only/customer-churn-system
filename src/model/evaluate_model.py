@@ -294,7 +294,7 @@ def main() -> None:
         f"| 口径 | 数值 |",
         "| --- | --- |",
         f"| 测试集流失客户月费池 | {total_churn_rev:,.2f} |",
-        f"| 命中（TP）客户月费 | {tp_revenue:,.2f}（捕获率 {metrics['revenue_capture']:.1%}） |",
+        f"| 命中（TP）客户月费 | {tp_revenue:,.2f}（月费捕获率 {metrics['revenue_capture']:.1%}） |",
         f"| 误报（FP）客户月费 | {fp_revenue:,.2f}（盲目触达的成本） |",
         f"| 名单覆盖月费合计 | {metrics['contacted_monthly_revenue']:,.2f} |",
         f"| 情景测算：挽留成功率 30% 的年化可挽回额 | {metrics['annual_saved_at_30pct']:,.0f} |",

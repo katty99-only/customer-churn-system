@@ -94,8 +94,15 @@ def page_intro() -> None:
         chips=["7,043 客户 · 21 字段", "ROC-AUC 0.843", "PR-AUC 0.660", "更新于 2026-12"],
     )
 
+    # 结论里的比例全部现算，避免数据更新后文字与图表打架
+    _df, _ = load_customers()
+    _m2m = _df.loc[_df["Contract"] == "Month-to-month", "ChurnFlag"].mean()
+    _two = _df.loc[_df["Contract"] == "Two year", "ChurnFlag"].mean()
+    _early = _df.loc[_df["tenure"] <= 6, "ChurnFlag"].mean()
+    _long = _df.loc[_df["tenure"] >= 24, "ChurnFlag"].mean()
+
     st.markdown(
-        """
+        f"""
 ### 这个系统解决什么问题
 
 电信行业获取一个新客户的成本是留住老客户的 5~7 倍。当你能提前识别"下个月可能走"的客户，
@@ -116,8 +123,9 @@ def page_intro() -> None:
 
 ### 三个核心结论
 
-1. **流失是结构性的，不是偶发的**：月付合同流失率 42.7%，两年合约只有 2.8%，相差 15 倍。
-2. **早期是最危险的窗口**：在网 0–6 个月的客户流失率 54.3%，熬过两年降到 8.5%。
+1. **流失是结构性的，不是偶发的**：月付合同流失率 {_m2m:.1%}，两年合约只有 {_two:.1%}，
+   相差 {_m2m / max(_two, 1e-9):.0f} 倍。
+2. **早期是最危险的窗口**：在网 6 个月内的客户流失率 {_early:.1%}，熬过两年降到 {_long:.1%}。
 3. **高风险人群高度集中**：模型打分最高的 10% 客户里 77.3% 真的流失了，
    只打这一批人就能覆盖近三成的流失客户，效率是随机触达的 2.9 倍。
         """
@@ -717,14 +725,22 @@ def page_advice() -> None:
         """
     )
 
+    # 这三条结论的数字全部现算，避免写死后与数据或口径漂移
+    m2m_rate = df.loc[df["Contract"] == "Month-to-month", "ChurnFlag"].mean()
+    two_year_rate = df.loc[df["Contract"] == "Two year", "ChurnFlag"].mean()
+    early_rate = df.loc[df["tenure"] <= 6, "ChurnFlag"].mean()
+    combo = df[(df["InternetService"] == "Fiber optic")
+               & (df["PaymentMethod"] == "Electronic check")]
+    combo_rate = combo["ChurnFlag"].mean()
+
     ui.section("二、治本的三件事", "单次促销只买时间，结构才决定流失率")
     st.markdown(
-        """
-1. **把月付客户往合约里赶**：月付流失率 42.7%，两年合约 2.8%。哪怕只转化 20% 的月付客户，
+        f"""
+1. **把月付客户往合约里赶**：月付流失率 {m2m_rate:.1%}，两年合约 {two_year_rate:.1%}。哪怕只转化 20% 的月付客户，
    流失率的结构性下降也远大于任何单次促销。
-2. **前 6 个月是新客生死线**：0–6 月流失率 54.3%。新客入网 30 天内必须完成一次"价值确认"
-   （装维回访 + 首月账单解释 + 首选增值包试用），把早期的茫然感按下去。
-3. **光纤 + 电子支票是最差组合**：交叉流失率 54.6%。光纤要抓网络质量，电子支票要推动自动扣款。
+2. **前 6 个月是新客生死线**：在网 6 个月内流失率 {early_rate:.1%}（{int((df["tenure"] <= 6).sum()):,} 人）。
+   新客入网 30 天内必须完成一次"价值确认"（装维回访 + 首月账单解释 + 首选增值包试用），把早期的茫然感按下去。
+3. **光纤 + 电子支票是最差组合**：该组合流失率 {combo_rate:.1%}（{len(combo):,} 人）。光纤要抓网络质量，电子支票要推动自动扣款。
         """
     )
 

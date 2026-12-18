@@ -45,7 +45,7 @@ sqlalchemy 2.0.36  pymysql 1.1.1      streamlit 1.40.1
 | 六 | Power BI 看板 | ⏳ 部分完成 | ✅ 语义层视图（6 个，已对账）+ DAX 库 + 四页版式手册 + **`powerbi\churn_dashboard.pbix`（382 KB，已导入 churn_clean 30 列，第 1 页 4 张 KPI 卡片图建成）**；✅ KPI 卡"千"缩写问题已定位并给出解法（文本度量值，卡1 实测显示 7,043）；⬜ 卡2~4 换装 + 第 2~4 页视觉对象 → 见 D-10 人工 10 分钟清单 |
 | 七 | Streamlit 交互系统 | ✅ 完成 | 7 页全部通过 AppTest 冒烟测试（8/8），真实 MySQL 数据源 + CSV 兜底；✅ 2026-12-18 增补"运营名单导出"：业务建议页/批量打分页均可导出 Excel 工作簿（风险名单/分层汇总/预算测算/口径说明），另有 CLI `scripts/export_risk_list.py`；✅ 增补"预算—收益测算器"：按边际收益算最优触达量，可调预算/成本/挽留率 |
 | 八 | 业务分析报告（PDF） | ✅ 完成 | `reports/客户流失分析报告.pdf`（10 页，2.28 MB，含 9 张图 / 5 张表，已逐页目视核验） |
-| 九 | 测试与质量验收 | ✅ 完成 | `tests/`（4 个文件 27 条用例，全绿）、`reports/docs/test_report.md`、`pytest.ini` |
+| 九 | 测试与质量验收 | ✅ 完成 | `tests/`（4 个文件 37 条用例，全绿）、`reports/docs/test_report.md`、`pytest.ini` |
 | 十 | GitHub / 简历 / 作品集 | ✅ 完成 | `README.md`（重写）、`docs/architecture.md`、`docs/resume_bullets.md`、`docs/interview_qa.md`、`docs/demo_script.md`、`reports/figures/00_architecture.png` |
 
 ---
@@ -166,7 +166,7 @@ sqlalchemy 2.0.36  pymysql 1.1.1      streamlit 1.40.1
 | 对比 | 4 模型 × 有/无 SMOTE = 8 组，5 折 OOF 交叉验证，按 **CV PR-AUC** 择优 |
 | 最优模型 | **GradientBoosting**（PR-AUC 0.6673），阈值 0.369 由训练集 OOF 的 F1 最优点确定 |
 | 测试集成绩 | ROC-AUC 0.8432 / PR-AUC 0.6596 / 精确率 0.5664 / **召回率 0.6845** / F1 0.6199 / 特异度 0.8106 / Brier 0.1363 |
-| 业务换算 | 触达 452 人（32.1%）命中 256 人；TP 月费 19,434.80，捕获率 71.4%；按 30% 挽留率年化可挽回约 69,965 |
+| 业务换算 | 触达 452 人（32.1%）命中 256 人；TP 月费 19,434.80（占测试集流失月费 71.4%），客户召回 68.4%（256/374）；按 30% 挽留率年化可挽回约 69,965 |
 | 十分位 | D1 流失率 77.30%（2.91 倍提升），D1~D4 累计捕获 78.1% |
 | 解释性 | SHAP 全局 Top5：Contract_Month-to-month、tenure、OnlineSecurity_No、InternetService_Fiber optic、TechSupport_No |
 | 交付 | `models/churn_model.pkl`、`model_meta.json`、`eval_metrics.json`、`reports/model_comparison.csv`、`model_metrics.csv`、`lift_by_decile.csv`、`feature_importance.csv`、`reports/figures/12`~`17`、`reports/docs/model_evaluation_report.md`、`notebooks/churn_prediction.ipynb` |
@@ -364,6 +364,21 @@ sqlalchemy 2.0.36  pymysql 1.1.1      streamlit 1.40.1
 | 验收真值（已核算） | 价值分层 A/B/C = 1,648 / 2,491 / 2,904；Month-to-month × Fiber 流失率 0.5461；TenureBucket 五段 52.9% / 35.9% / 28.7% / 20.4% / 9.5%；风险三卡 986 人 / 77.2% / ¥706,706（中 ¥494,151、低 ¥468,719，合计 ¥1,669,576） |
 | 回归 | `pytest` **37 条全过**；`scripts/smoke_test_app.py` **8/8**；`python -m scripts.ui_qa` 七页三视口 **0 控制台错误、0 横向溢出** |
 | 未改动 | `powerbi/churn_dashboard.pbix` 全程未写（SHA256 `5FAF3D74…`、382,367 字节不变）；探针脚本跑完即删，未留死代码 |
+
+### 10.9 全站口径一致性核查（2026-12-18，本轮新增）
+
+用脚本把演示脚本、README、简历要点、报告、页面文案里引用的数字逐个回算，修掉 6 处口径错误/过期数字。
+
+| 问题 | 原值 | 改成 | 依据 |
+|---|---|---|---|
+| 业务建议页「治本三件事」写死数字 | 0–6 月 54.3%、光纤+电子支票 54.6% | 改为运行时计算：52.9%（1,481 人）、53.2%（1,595 人） | `views.py` 里改成 f-string 现算，杜绝再次漂移 |
+| 项目介绍页「三个核心结论」写死 | 42.7 / 2.8 / 相差 15 倍 / 54.3% / 8.5% | 改为现算：42.7% / 2.8% / 15 倍 / 52.9% / 14.3%（在网 ≥24 月口径） | 同上 |
+| 「捕获 71.4%」被当成客户召回率 | 452/256/71.4% 混用测试集与全量口径 | 拆清：测试集召回 **68.4%**（256/374）、月费捕获 **71.4%**；全量触达 **2,150**、命中 **1,336**、召回 **71.5%** | README / 演示脚本 / 面试问答 / model_evaluation_report / evaluate_model.py 标签同步 |
+| 演示脚本阈值操作不可行 | 「改成阈值 0.37 点批量打分」 | 阈值是 CV 自动选定（0.3692），页面无手调入口；改为切「批量打分」页签用示例 300 行演示 | `views.py` 实际控件核对 |
+| 测试条数过期 | 27 条（5 处） | 37 条 | `pytest` 实测 |
+| 架构图文字过期 | 「27 条断言」「PDF 9 页」 | 37 条、10 页 | 重生成 `00_architecture.png` |
+
+验证：`pytest` 37 条全过；重启应用后截图核对「项目介绍」「业务建议」两页数字渲染正确；PDF 重建后仍 10 页。
 
 ### 10.5 下一步（可选，非阻塞）
 
