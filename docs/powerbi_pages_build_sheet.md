@@ -177,7 +177,7 @@ V3 里 `ServiceCount=0`（无附加服务）最高 43.8%、`8` 最低 5.3%。
 2. 四个切片器（第 2 页）拉动时，第 3、4 页的图不应跟着变（它们不是同一张表）——若跟着变了，说明误建了关系，删掉关系即可。
 3. `刷新` 一次，确认三个卡片数字不变、无 "Blank"。
 4. 存回 `powerbi\churn_dashboard.pbix`，并另存一份 `powerbi\churn_dashboard_v2_4pages.pbix` 作为阶段六完成的存档。
-5. 每页截一张图放 `reports\powerbi\page1.png` ~ `page4.png`，`PROJECT_PROGRESS.md` 阶段六改「完成」并记日期。
+5. 每页截一张图放 `reports\powerbi\page1.png` ~ `page4.png`（目录已建，现状见 `reports/powerbi/README.md`），`PROJECT_PROGRESS.md` 阶段六改「完成」并记日期。
 
 > 提醒：本机屏幕逻辑分辨率 1457×977，「可视化 / 数据」面板会被折叠成右侧图标列，先点图标展开再拖字段；
 > 另外 pbix 有整包完整性校验，**不能**用脚本改内部 JSON 再打包（见 `powerbi_build_guide.md` 第七节探针记录）。

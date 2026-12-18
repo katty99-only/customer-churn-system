@@ -494,6 +494,18 @@ sqlalchemy 2.0.36  pymysql 1.1.1      streamlit 1.40.1
 | 文档接线 | README 第 6 节加第 8 步生成命令、第 7 节交付物加一行、目录结构加"指标口径字典"；`docs/interview_qa.md` Q18 由"三层治理"升级为"四层治理"，补第四层即字典 + 逐字比对 |
 | 验证 | `python -m scripts.verify_all` 全绿：48→仍 47 条（41.8s）、冒烟 8/8、PDF 10 页 / 2,314 KB。`--check` 通过 |
 
+### 10.19 一键回归升到「交付物关」+ Power BI 证据目录（2026-12-18，本轮新增）
+
+| 项 | 内容 |
+|---|---|
+| `verify_all` 增强 | 产物关从 5 项扩到 7 项：新增「**口径字典是否过期**」（文件与 `build_metrics_dictionary.build_text()` 逐字比对）和「**Power BI 施工物是否同源**」（`powerbi/measures.dax` 必须含 1500 / 4000 阈值，`docs/powerbi_pages_build_sheet.md` 的验收真值必须等于数据现算的 A/B/C 人数） |
+| 实测口径 | 产物关耗时从 0.0s 升到 3.2s（多读一次清洗 CSV + 生成字典文本），总耗时仍 57s 左右；报告摘要里直接打印「口径字典 与现算一致；Power BI 施工物 A/B/C 验收真值 1,648/1,723/3,672 与 DAX、施工单一致」 |
+| 文档路径审计 | 临时脚本扫 README / PROJECT_PROGRESS / docs/*.md 里反引号包住的路径，发现两条引用指向不存在的 `reports/powerbi/page1.png`（施工指南与施工单里的截图 TODO），其余均为命令、环境变量或通配符，属正常 |
+| 处理 | 新建 `reports/powerbi/`，放入第 1 页当前状态截图 `page1_当前状态_20261218.png`（90 KB），并写 `reports/powerbi/README.md`：明确「**部分完成**」、4 张卡里哪 3 张还没换度量、4 页各要做什么、以及离线改包与 GUI 自动化两条路为何不可行（避免后人重复踩坑）。两份施工文档的截图 TODO 补上「目录已建，现状见 README」 |
+| 依赖复核 | `requirements.txt` 23 条与 `pip freeze` 逐条比对（去掉行内注释后）全部一致，无漂移 |
+| 应用状态 | `http://localhost:8501/_stcore/health` 返回 200 / ok，七页可用 |
+| 交付判定 | 十阶段里九阶段完成并自动化校验；阶段六 Power BI 维持「部分完成」，证据与人工施工单齐备，属可交付状态（面试/答辩时可如实说明剩余为人工操作） |
+
 ### 10.5 下一步（可选，非阻塞）
 
 1. Power BI 第 1 页 KPI 卡换装（人工 10 分钟，手册第七节）→ 第 2~4 页视觉对象。

@@ -133,7 +133,7 @@
 - [ ] 四页无空图、无 "Blank" 轴成员
 - [ ] 切片器联动三页以上
 - [ ] 数值格式：流失率 1 位小数百分比、金额千分位
-- [ ] 导出 `reports/powerbi/page1.png` ~ `page4.png` 截图
+- [ ] 导出 `reports/powerbi/page1.png` ~ `page4.png` 截图（目录已存在，第 1 页当前状态见 `reports/powerbi/README.md`）
 - [ ] 保存为 `powerbi/churn_dashboard.pbix`，并「文件 → 导出 → Power BI 模板」留一份 `.pbit`
 - [ ] 在 `PROJECT_PROGRESS.md` 记录构建日期与刷新耗时
 
