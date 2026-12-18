@@ -1,0 +1,439 @@
+{
+  "viewports": [
+    "1440x900",
+    "1024x768",
+    "390x844"
+  ],
+  "pages": {
+    "项目介绍": {
+      "clicked": "clicked",
+      "viewports": {
+        "1440x900": {
+          "overflow": 0,
+          "wideCount": 0,
+          "wideSample": [],
+          "title": "客户流失分析及预测系统",
+          "kpiCards": 3,
+          "sections": 1,
+          "charts": 0,
+          "tables": 0,
+          "buttons": 0,
+          "navItems": 7,
+          "bodyBg": "rgb(245, 247, 251)",
+          "h1Font": "Inter, \"Segoe UI\", \"Microsoft YaHei\", \"PingFang SC\", \"Hiragino Sans GB\", system-ui, -apple-system, sans-serif",
+          "h1Size": "25.92px",
+          "footer": true
+        },
+        "1024x768": {
+          "overflow": 0,
+          "wideCount": 0,
+          "wideSample": [],
+          "title": "客户流失分析及预测系统",
+          "kpiCards": 3,
+          "sections": 1,
+          "charts": 0,
+          "tables": 0,
+          "buttons": 0,
+          "navItems": 7,
+          "bodyBg": "rgb(245, 247, 251)",
+          "h1Font": "Inter, \"Segoe UI\", \"Microsoft YaHei\", \"PingFang SC\", \"Hiragino Sans GB\", system-ui, -apple-system, sans-serif",
+          "h1Size": "25.92px",
+          "footer": true
+        },
+        "390x844": {
+          "overflow": 0,
+          "wideCount": 0,
+          "wideSample": [],
+          "title": "客户流失分析及预测系统",
+          "kpiCards": 3,
+          "sections": 1,
+          "charts": 0,
+          "tables": 0,
+          "buttons": 0,
+          "navItems": 7,
+          "bodyBg": "rgb(245, 247, 251)",
+          "h1Font": "Inter, \"Segoe UI\", \"Microsoft YaHei\", \"PingFang SC\", \"Hiragino Sans GB\", system-ui, -apple-system, sans-serif",
+          "h1Size": "21.6px",
+          "footer": true
+        }
+      }
+    },
+    "数据概览": {
+      "clicked": "clicked",
+      "viewports": {
+        "1440x900": {
+          "overflow": 0,
+          "wideCount": 2,
+          "wideSample": [
+            "[object SVGAnimatedString]",
+            "[object SVGAnimatedString]"
+          ],
+          "title": "数据概览",
+          "kpiCards": 5,
+          "sections": 2,
+          "charts": 5,
+          "tables": 1,
+          "buttons": 0,
+          "navItems": 7,
+          "bodyBg": "rgb(245, 247, 251)",
+          "h1Font": "Inter, \"Segoe UI\", \"Microsoft YaHei\", \"PingFang SC\", \"Hiragino Sans GB\", system-ui, -apple-system, sans-serif",
+          "h1Size": "25.92px",
+          "footer": true
+        },
+        "1024x768": {
+          "overflow": 0,
+          "wideCount": 2,
+          "wideSample": [
+            "[object SVGAnimatedString]",
+            "[object SVGAnimatedString]"
+          ],
+          "title": "数据概览",
+          "kpiCards": 5,
+          "sections": 2,
+          "charts": 5,
+          "tables": 1,
+          "buttons": 0,
+          "navItems": 7,
+          "bodyBg": "rgb(245, 247, 251)",
+          "h1Font": "Inter, \"Segoe UI\", \"Microsoft YaHei\", \"PingFang SC\", \"Hiragino Sans GB\", system-ui, -apple-system, sans-serif",
+          "h1Size": "25.92px",
+          "footer": true
+        },
+        "390x844": {
+          "overflow": 0,
+          "wideCount": 2,
+          "wideSample": [
+            "[object SVGAnimatedString]",
+            "[object SVGAnimatedString]"
+          ],
+          "title": "数据概览",
+          "kpiCards": 5,
+          "sections": 2,
+          "charts": 5,
+          "tables": 1,
+          "buttons": 0,
+          "navItems": 7,
+          "bodyBg": "rgb(245, 247, 251)",
+          "h1Font": "Inter, \"Segoe UI\", \"Microsoft YaHei\", \"PingFang SC\", \"Hiragino Sans GB\", system-ui, -apple-system, sans-serif",
+          "h1Size": "21.6px",
+          "footer": true
+        }
+      }
+    },
+    "流失分析": {
+      "clicked": "clicked",
+      "viewports": {
+        "1440x900": {
+          "overflow": 0,
+          "wideCount": 2,
+          "wideSample": [
+            "[object SVGAnimatedString]",
+            "[object SVGAnimatedString]"
+          ],
+          "title": "流失分析",
+          "kpiCards": 3,
+          "sections": 2,
+          "charts": 3,
+          "tables": 1,
+          "buttons": 0,
+          "navItems": 7,
+          "bodyBg": "rgb(245, 247, 251)",
+          "h1Font": "Inter, \"Segoe UI\", \"Microsoft YaHei\", \"PingFang SC\", \"Hiragino Sans GB\", system-ui, -apple-system, sans-serif",
+          "h1Size": "25.92px",
+          "footer": true
+        },
+        "1024x768": {
+          "overflow": 0,
+          "wideCount": 2,
+          "wideSample": [
+            "[object SVGAnimatedString]",
+            "[object SVGAnimatedString]"
+          ],
+          "title": "流失分析",
+          "kpiCards": 3,
+          "sections": 2,
+          "charts": 3,
+          "tables": 1,
+          "buttons": 0,
+          "navItems": 7,
+          "bodyBg": "rgb(245, 247, 251)",
+          "h1Font": "Inter, \"Segoe UI\", \"Microsoft YaHei\", \"PingFang SC\", \"Hiragino Sans GB\", system-ui, -apple-system, sans-serif",
+          "h1Size": "25.92px",
+          "footer": true
+        },
+        "390x844": {
+          "overflow": 0,
+          "wideCount": 2,
+          "wideSample": [
+            "[object SVGAnimatedString]",
+            "[object SVGAnimatedString]"
+          ],
+          "title": "流失分析",
+          "kpiCards": 3,
+          "sections": 2,
+          "charts": 3,
+          "tables": 1,
+          "buttons": 0,
+          "navItems": 7,
+          "bodyBg": "rgb(245, 247, 251)",
+          "h1Font": "Inter, \"Segoe UI\", \"Microsoft YaHei\", \"PingFang SC\", \"Hiragino Sans GB\", system-ui, -apple-system, sans-serif",
+          "h1Size": "21.6px",
+          "footer": true
+        }
+      }
+    },
+    "客户分群": {
+      "clicked": "clicked",
+      "viewports": {
+        "1440x900": {
+          "overflow": 0,
+          "wideCount": 2,
+          "wideSample": [
+            "[object SVGAnimatedString]",
+            "[object SVGAnimatedString]"
+          ],
+          "title": "客户分群",
+          "kpiCards": 4,
+          "sections": 1,
+          "charts": 3,
+          "tables": 1,
+          "buttons": 0,
+          "navItems": 7,
+          "bodyBg": "rgb(245, 247, 251)",
+          "h1Font": "Inter, \"Segoe UI\", \"Microsoft YaHei\", \"PingFang SC\", \"Hiragino Sans GB\", system-ui, -apple-system, sans-serif",
+          "h1Size": "25.92px",
+          "footer": true
+        },
+        "1024x768": {
+          "overflow": 0,
+          "wideCount": 2,
+          "wideSample": [
+            "[object SVGAnimatedString]",
+            "[object SVGAnimatedString]"
+          ],
+          "title": "客户分群",
+          "kpiCards": 4,
+          "sections": 1,
+          "charts": 3,
+          "tables": 1,
+          "buttons": 0,
+          "navItems": 7,
+          "bodyBg": "rgb(245, 247, 251)",
+          "h1Font": "Inter, \"Segoe UI\", \"Microsoft YaHei\", \"PingFang SC\", \"Hiragino Sans GB\", system-ui, -apple-system, sans-serif",
+          "h1Size": "25.92px",
+          "footer": true
+        },
+        "390x844": {
+          "overflow": 0,
+          "wideCount": 2,
+          "wideSample": [
+            "[object SVGAnimatedString]",
+            "[object SVGAnimatedString]"
+          ],
+          "title": "客户分群",
+          "kpiCards": 4,
+          "sections": 1,
+          "charts": 3,
+          "tables": 1,
+          "buttons": 0,
+          "navItems": 7,
+          "bodyBg": "rgb(245, 247, 251)",
+          "h1Font": "Inter, \"Segoe UI\", \"Microsoft YaHei\", \"PingFang SC\", \"Hiragino Sans GB\", system-ui, -apple-system, sans-serif",
+          "h1Size": "21.6px",
+          "footer": true
+        }
+      }
+    },
+    "流失预测": {
+      "clicked": "clicked",
+      "viewports": {
+        "1440x900": {
+          "overflow": 0,
+          "wideCount": 2,
+          "wideSample": [
+            "[object SVGAnimatedString]",
+            "[object SVGAnimatedString]"
+          ],
+          "title": "流失预测",
+          "kpiCards": 3,
+          "sections": 1,
+          "charts": 2,
+          "tables": 0,
+          "buttons": 1,
+          "navItems": 7,
+          "bodyBg": "rgb(245, 247, 251)",
+          "h1Font": "Inter, \"Segoe UI\", \"Microsoft YaHei\", \"PingFang SC\", \"Hiragino Sans GB\", system-ui, -apple-system, sans-serif",
+          "h1Size": "25.92px",
+          "footer": true
+        },
+        "1024x768": {
+          "overflow": 0,
+          "wideCount": 2,
+          "wideSample": [
+            "[object SVGAnimatedString]",
+            "[object SVGAnimatedString]"
+          ],
+          "title": "流失预测",
+          "kpiCards": 3,
+          "sections": 1,
+          "charts": 2,
+          "tables": 0,
+          "buttons": 1,
+          "navItems": 7,
+          "bodyBg": "rgb(245, 247, 251)",
+          "h1Font": "Inter, \"Segoe UI\", \"Microsoft YaHei\", \"PingFang SC\", \"Hiragino Sans GB\", system-ui, -apple-system, sans-serif",
+          "h1Size": "25.92px",
+          "footer": true
+        },
+        "390x844": {
+          "overflow": 0,
+          "wideCount": 81,
+          "wideSample": [
+            "st-emotion-cache-1clstc5 eqpbllx0",
+            "st-emotion-cache-0 e1f1d6gn0",
+            "st-emotion-cache-1wmy9hl e1f1d6gn1",
+            "stVerticalBlock st-emotion-cache-10e86g4 e1f1d6g",
+            "stHorizontalBlock st-emotion-cache-ocqkz7 e1f1d6",
+            "stColumn st-emotion-cache-1r6slb0 e1f1d6gn3"
+          ],
+          "title": "流失预测",
+          "kpiCards": 3,
+          "sections": 1,
+          "charts": 2,
+          "tables": 0,
+          "buttons": 1,
+          "navItems": 7,
+          "bodyBg": "rgb(245, 247, 251)",
+          "h1Font": "Inter, \"Segoe UI\", \"Microsoft YaHei\", \"PingFang SC\", \"Hiragino Sans GB\", system-ui, -apple-system, sans-serif",
+          "h1Size": "21.6px",
+          "footer": true
+        }
+      }
+    },
+    "模型评估": {
+      "clicked": "clicked",
+      "viewports": {
+        "1440x900": {
+          "overflow": 0,
+          "wideCount": 2,
+          "wideSample": [
+            "[object SVGAnimatedString]",
+            "[object SVGAnimatedString]"
+          ],
+          "title": "模型评估",
+          "kpiCards": 5,
+          "sections": 2,
+          "charts": 0,
+          "tables": 2,
+          "buttons": 0,
+          "navItems": 7,
+          "bodyBg": "rgb(245, 247, 251)",
+          "h1Font": "Inter, \"Segoe UI\", \"Microsoft YaHei\", \"PingFang SC\", \"Hiragino Sans GB\", system-ui, -apple-system, sans-serif",
+          "h1Size": "25.92px",
+          "footer": true
+        },
+        "1024x768": {
+          "overflow": 0,
+          "wideCount": 2,
+          "wideSample": [
+            "[object SVGAnimatedString]",
+            "[object SVGAnimatedString]"
+          ],
+          "title": "模型评估",
+          "kpiCards": 5,
+          "sections": 2,
+          "charts": 0,
+          "tables": 2,
+          "buttons": 0,
+          "navItems": 7,
+          "bodyBg": "rgb(245, 247, 251)",
+          "h1Font": "Inter, \"Segoe UI\", \"Microsoft YaHei\", \"PingFang SC\", \"Hiragino Sans GB\", system-ui, -apple-system, sans-serif",
+          "h1Size": "25.92px",
+          "footer": true
+        },
+        "390x844": {
+          "overflow": 0,
+          "wideCount": 2,
+          "wideSample": [
+            "[object SVGAnimatedString]",
+            "[object SVGAnimatedString]"
+          ],
+          "title": "模型评估",
+          "kpiCards": 5,
+          "sections": 2,
+          "charts": 0,
+          "tables": 2,
+          "buttons": 0,
+          "navItems": 7,
+          "bodyBg": "rgb(245, 247, 251)",
+          "h1Font": "Inter, \"Segoe UI\", \"Microsoft YaHei\", \"PingFang SC\", \"Hiragino Sans GB\", system-ui, -apple-system, sans-serif",
+          "h1Size": "21.6px",
+          "footer": true
+        }
+      }
+    },
+    "业务建议": {
+      "clicked": "clicked",
+      "viewports": {
+        "1440x900": {
+          "overflow": 0,
+          "wideCount": 2,
+          "wideSample": [
+            "[object SVGAnimatedString]",
+            "[object SVGAnimatedString]"
+          ],
+          "title": "业务建议",
+          "kpiCards": 4,
+          "sections": 5,
+          "charts": 1,
+          "tables": 3,
+          "buttons": 3,
+          "navItems": 7,
+          "bodyBg": "rgb(245, 247, 251)",
+          "h1Font": "Inter, \"Segoe UI\", \"Microsoft YaHei\", \"PingFang SC\", \"Hiragino Sans GB\", system-ui, -apple-system, sans-serif",
+          "h1Size": "25.92px",
+          "footer": true
+        },
+        "1024x768": {
+          "overflow": 0,
+          "wideCount": 2,
+          "wideSample": [
+            "[object SVGAnimatedString]",
+            "[object SVGAnimatedString]"
+          ],
+          "title": "业务建议",
+          "kpiCards": 4,
+          "sections": 5,
+          "charts": 1,
+          "tables": 3,
+          "buttons": 3,
+          "navItems": 7,
+          "bodyBg": "rgb(245, 247, 251)",
+          "h1Font": "Inter, \"Segoe UI\", \"Microsoft YaHei\", \"PingFang SC\", \"Hiragino Sans GB\", system-ui, -apple-system, sans-serif",
+          "h1Size": "25.92px",
+          "footer": true
+        },
+        "390x844": {
+          "overflow": 0,
+          "wideCount": 2,
+          "wideSample": [
+            "[object SVGAnimatedString]",
+            "[object SVGAnimatedString]"
+          ],
+          "title": "业务建议",
+          "kpiCards": 4,
+          "sections": 5,
+          "charts": 1,
+          "tables": 3,
+          "buttons": 3,
+          "navItems": 7,
+          "bodyBg": "rgb(245, 247, 251)",
+          "h1Font": "Inter, \"Segoe UI\", \"Microsoft YaHei\", \"PingFang SC\", \"Hiragino Sans GB\", system-ui, -apple-system, sans-serif",
+          "h1Size": "21.6px",
+          "footer": true
+        }
+      }
+    }
+  },
+  "console_errors": []
+}

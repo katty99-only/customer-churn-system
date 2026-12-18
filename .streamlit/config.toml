@@ -2,10 +2,11 @@
 # 放在项目根 .streamlit/ 下，启动时自动生效，不写用户目录（C 盘零写入）
 
 [theme]
-primaryColor = "#D64545"
-backgroundColor = "#FFFFFF"
-secondaryBackgroundColor = "#F4F6F9"
-textColor = "#2B2B2B"
+base = "light"
+primaryColor = "#2563EB"
+backgroundColor = "#F5F7FB"
+secondaryBackgroundColor = "#EEF2F8"
+textColor = "#16202E"
 font = "sans serif"
 
 [server]

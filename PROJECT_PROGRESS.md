@@ -325,6 +325,20 @@ sqlalchemy 2.0.36  pymysql 1.1.1      streamlit 1.40.1
 
 结论：触达成本每翻一倍，最优名单就砍掉约四成；ROI 从 8 倍压到 1.2 倍。这就是"精确率越高越贵"的定量版本。
 
+### 10.6 阶段七增补三：全站视觉升级（2026-12-18）
+
+| 项 | 内容 |
+|---|---|
+| 设计令牌 | 新建 `src/app/ui.py`：BRAND `#2563EB`、INK `#16202E`、MUTED `#66738A`、LINE `#E4E9F2`、SURFACE `#FFFFFF`、CANVAS `#F5F7FB`，含 SUCCESS/WARNING/DANGER |
+| 全局样式 | `GLOBAL_CSS` 统一字体栈（Inter/Segoe UI/微软雅黑，图标字体单独放行）、页头卡、KPI 网格卡、区块标题、按钮/输入/下拉/滑杆/上传、`stDataFrame` 圆角与表头底色、tabs 药丸、alert/expander、空状态、页脚、滚动条，三档断点 1200/900/560 |
+| 入口改造 | `app.py` 注入主题 + 侧边栏品牌块（CHAR 标识 + 项目名 + 数据源行）+ 「导航」小标题 + radio 变导航项（选中蓝底 + inset 左边条）+ 技术栈/数据流说明 + 页脚；每页配 eyebrow/subtitle/chips |
+| 页面改造 | `views.py` 7 页全部改为 `page_header` / `section` / `kpi_cards`；取值中文化（`VALUE_CN`，含付款方式、合同、服务类选项，下拉框同步中文）；表格统一 `column_config`（千分位 / `%.2f%%` / `ProgressColumn`） |
+| 图表改造 | 概览客户结构三图改单轴横条 + 流失率插值配色 + 中文刻度 + automargin 防裁字；分群双轴图柱内标人数、折线标百分比；热力图刻度中文；流失分析柱图加整体基线 |
+| 表格要点 | Streamlit 1.40 的 `NumberColumn` 只支持 printf（`%d/%f/%g` 等），**没有** `localized`/`percent` 预设，误用会把字面量 "localized" 打进单元格；千分位改用 pandas Styler（`_comma()`），百分比改为 ×100 + `%.1f%%` |
+| 口径修正 | 客户分群「最高价值层」原按标签含"高"匹配，A/B/C 标签下误取 C；改为按人均累计 `idxmax()` 取 A（1,648 人 / 收入占比 34.1% / 流失率 14.7%） |
+| 自动化 | 新增 `scripts/ui_qa.py`（Edge headless + CDP，三视口量横向溢出、收控制台错误、数 KPI 卡）、`scripts/ui_shot.py`（整页截图到 `reports/ui_preview/`） |
+| 验收 | `pytest` 37 条全绿；`scripts/smoke_test_app.py` 8/8；`ui_qa` 七页三视口 0 溢出、0 控制台错误 |
+
 ### 10.5 下一步（可选，非阻塞）
 
 1. Power BI 第 1 页 KPI 卡换装（人工 10 分钟，手册第七节）→ 第 2~4 页视觉对象。
