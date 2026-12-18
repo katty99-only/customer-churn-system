@@ -309,6 +309,23 @@ def test_pbip_measures_resolve_to_tmdl():
     assert len(used) >= 10, f"视觉对象实际只用到 {len(used)} 条度量，看板可能没接上模型"
 
 
+def test_pbip_action_text_matches_data(clean_df: pd.DataFrame):
+    """看板行动页的文案数字必须等于数据现算值。
+
+    这条防的坑：文案里曾写「在网 0–6 个月流失率 54.3%」，而 54.3% 是 **0–5 个月**，
+    0–6 个月（1,481 人）实际 52.9%。一个月之差，数字差 1.4 个百分点。
+    """
+    young6 = clean_df[clean_df["tenure"] <= 6]
+    expected = young6["ChurnFlag"].mean() * 100
+    text = "".join(_read(p) for p in PBIP_PAGES.glob("*/visuals/*/visual.json"))
+    assert f"0–6 个月流失率 {expected:.1f}%" in text, \
+        f"行动页 0–6 个月流失率应为 {expected:.1f}%"
+    # 交叉/合同/付款三类口号也必须是现算值
+    fiber_mtm = clean_df[(clean_df["Contract"] == "Month-to-month")
+                         & (clean_df["InternetService"] == "Fiber optic")]
+    assert f"月付 × 光纤组合流失率 {fiber_mtm['ChurnFlag'].mean() * 100:.1f}%" in text
+
+
 def test_dax_library_generated_from_same_source():
     """powerbi/measures.dax 必须由 build_pbip 生成，不能手写另一套命名。
 

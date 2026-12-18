@@ -21,7 +21,7 @@
                   {
                     "value": "① 优先守住光纤 + 月付客户",
                     "textStyle": {
-                      "fontSize": "16pt",
+                      "fontSize": "14pt",
                       "fontWeight": "bold"
                     }
                   }
@@ -32,7 +32,7 @@
                   {
                     "value": "月付 × 光纤组合流失率 54.6%，是全表最高的单一组合，占流失月费池的比例最大。",
                     "textStyle": {
-                      "fontSize": "12pt",
+                      "fontSize": "10pt",
                       "fontWeight": "normal"
                     }
                   }
@@ -43,7 +43,7 @@
                   {
                     "value": "② 两年合约是唯一的结构性护城河",
                     "textStyle": {
-                      "fontSize": "16pt",
+                      "fontSize": "14pt",
                       "fontWeight": "bold"
                     }
                   }
@@ -54,7 +54,7 @@
                   {
                     "value": "两年合约流失率 2.8%，比月付（42.7%）低约 40 个百分点；把月付客户迁到一年/两年合约是最直接的降流失动作。",
                     "textStyle": {
-                      "fontSize": "12pt",
+                      "fontSize": "10pt",
                       "fontWeight": "normal"
                     }
                   }
@@ -65,7 +65,7 @@
                   {
                     "value": "③ 取消电子支票，推自动扣款",
                     "textStyle": {
-                      "fontSize": "16pt",
+                      "fontSize": "14pt",
                       "fontWeight": "bold"
                     }
                   }
@@ -76,7 +76,7 @@
                   {
                     "value": "电子支票流失率 45.3%，自动扣款合计仅 16.0%，相差约 2.8 倍。",
                     "textStyle": {
-                      "fontSize": "12pt",
+                      "fontSize": "10pt",
                       "fontWeight": "normal"
                     }
                   }
@@ -87,7 +87,7 @@
                   {
                     "value": "④ 新客前 6 个月是黄金窗口",
                     "textStyle": {
-                      "fontSize": "16pt",
+                      "fontSize": "14pt",
                       "fontWeight": "bold"
                     }
                   }
@@ -96,9 +96,9 @@
               {
                 "textRuns": [
                   {
-                    "value": "在网 0–6 个月流失率 54.3%，12 个月后降到 25% 以下；首年合约 + 主动关怀的投入回报最高。",
+                    "value": "在网 0–6 个月流失率 52.9%，12 个月以上降到 17.5%；首年合约 + 主动关怀的投入回报最高。",
                     "textStyle": {
-                      "fontSize": "12pt",
+                      "fontSize": "10pt",
                       "fontWeight": "normal"
                     }
                   }
@@ -109,7 +109,7 @@
                   {
                     "value": "⑤ A 层客户只占 23.4%，却贡献 59.9% 累计消费",
                     "textStyle": {
-                      "fontSize": "16pt",
+                      "fontSize": "14pt",
                       "fontWeight": "bold"
                     }
                   }
@@ -120,7 +120,7 @@
                   {
                     "value": "A 层流失率 14.7% 最低但单体价值最高，任何 A 层流失都等价于多个 C 层客户；A 层当期月费占比 34.1%。",
                     "textStyle": {
-                      "fontSize": "12pt",
+                      "fontSize": "10pt",
                       "fontWeight": "normal"
                     }
                   }
@@ -131,7 +131,7 @@
                   {
                     "value": "⑥ 无网络服务客户不是安全区",
                     "textStyle": {
-                      "fontSize": "16pt",
+                      "fontSize": "14pt",
                       "fontWeight": "bold"
                     }
                   }
@@ -142,7 +142,7 @@
                   {
                     "value": "无网络服务流失率 7.4%，但两年合约 × 无网络仅 0.8%，说明低流失来自合约锁定而不是产品粘性。",
                     "textStyle": {
-                      "fontSize": "12pt",
+                      "fontSize": "10pt",
                       "fontWeight": "normal"
                     }
                   }

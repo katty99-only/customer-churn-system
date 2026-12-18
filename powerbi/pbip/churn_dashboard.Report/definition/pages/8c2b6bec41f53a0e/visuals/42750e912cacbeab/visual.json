@@ -32,7 +32,7 @@
                   {
                     "value": "按累计消费额分层：A ≥ 4,000 / B 1,500–4,000 / C < 1,500",
                     "textStyle": {
-                      "fontSize": "12pt",
+                      "fontSize": "10pt",
                       "fontWeight": "normal"
                     }
                   }

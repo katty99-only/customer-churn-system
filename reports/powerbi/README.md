@@ -6,11 +6,11 @@
 
 | 文件 | 大小 | 说明 |
 | --- | --- | --- |
-| `powerbi/churn_dashboard.pbix` | 413,834 B | 正式看板，Power BI 打开显示「第 4 页(共 4 页)」 |
-| `powerbi/churn_dashboard_4pages.pbit` | 43,665 B | 无数据模板，打开后从 `data/processed/churn_clean.csv` 取数 |
+| `powerbi/churn_dashboard.pbix` | 413,870 B | 正式看板，Power BI 打开显示「第 4 页(共 4 页)」，第 4 页文案为 10pt 折行定稿版 |
+| `powerbi/churn_dashboard_4pages.pbit` | 43,663 B | 无数据模板，打开后从 `data/processed/churn_clean.csv` 取数 |
 | `powerbi/pbip/` | — | PBIP 文本工程（PBIR + TMDL），由 `scripts/build_pbip.py` 生成，可 git diff |
-| `reports/powerbi/churn_dashboard_4pages.pdf` | 801,013 B | 4 页 PDF 导出（页面无信息栏污染） |
-| `reports/powerbi/page1_01_总览.png` ~ `page4_04_行动建议.png` | 各 178–250 KB | 3075×1763，150 dpi 由 PDF 渲染 |
+| `reports/powerbi/churn_dashboard_4pages.pdf` | 801,481 B | 4 页 PDF 导出（页面无信息栏污染，第 4 页六条文案完整无裁切） |
+| `reports/powerbi/page1_01_总览.png` ~ `page4_04_行动建议.png` | 各 177–232 KB | 3075×1763，150 dpi 由 PDF 渲染 |
 
 旧文件 `page1_当前状态_20261218.png`（单页 4 卡时期）保留作对照；`churn_dashboard_v1_4cards.pbix` 是单页版备份。
 
@@ -36,7 +36,7 @@ python -m scripts.build_pbip --report
 
 # 3) 导出证据
 #    打开 pbix → 文件-导出-导出为 PDF → 复制到 reports/powerbi/churn_dashboard_4pages.pdf
-python -c "import pymupdf;d=pymupdf.open(r'reports/powerbi/churn_dashboard_4pages.pdf');[p.get_pixmap(dpi=150).save(rf'reports/powerbi/page{i+1}.png') for i,p in enumerate(d)]"
+python -m scripts.render_powerbi_pdf   # 150 dpi 渲染出四张 PNG
 ```
 
 ## 为什么必须走 PBIP，而不是改 pbix
@@ -53,7 +53,9 @@ python -c "import pymupdf;d=pymupdf.open(r'reports/powerbi/churn_dashboard_4page
 - 新版 `cardVisual` 藏不掉字段名小标签 → 用经典 `card` + Values 角色 + `categoryLabels: show=false`。
 - `tableEx` 只渲染出第一列，原因未查明 → 本看板全部改用 `barChart`。
 - 保存对话框里用 UIA 匹配 `*pbix*` 会命中文件行、污染文件名 → 只用 AutomationId=1001 的编辑框写短文件名。
+- 更进一步：若对话框文件列表里有文件**处于选中态**，编辑框里的名字会被忽略，保存会按选中项覆盖（实测差点覆盖 `churn_dashboard_v1_4cards.pbix`）。做法是先点目录再点空白取消选中，或先备份旧文件、允许覆盖后再换名还原。
+- PBIP 的 textbox 不做显式分段就会溢出，被右侧图表遮挡（12pt 版第 4 页右侧被裁）。`wordWrap` 找不到可用写法，只能在 `scripts/build_pbip.py` 里按像素估算、标点优先折行；最终 body 10pt + 12 段，无孤行、无裁切。
 
 ## 自动校验
 
-`python -m scripts.verify_all` 的产物体检含「Power BI 看板」一项：校验 PBIP 为 4 页、视觉对象 ≥25 个、含 `流失率 / 月度收入 / A层流失率` 度量、视觉对象实际引用 ≥10 条度量、pbix 存在且 >400 KB。`tests/test_07_doc_consistency.py` 另有 3 条用例守同一批文件（页数/每页视觉对象数、度量能否在 TMDL 解析、pbix+pbit+PDF+4 张 PNG 齐备）。
+`python -m scripts.verify_all` 的产物体检含「Power BI 看板」一项：校验 PBIP 为 4 页、视觉对象 ≥25 个、含 `流失率 / 月度收入 / A层流失率` 度量、视觉对象实际引用 ≥10 条度量、pbix 存在且 >400 KB。`tests/test_07_doc_consistency.py` 另有 5 条用例守同一批文件（页数/每页视觉对象数、度量能否在 TMDL 解析、`measures.dax` 与生成器同源、pbix+pbit+PDF+4 张 PNG 齐备、行动页文案与 CSV 现算一致）。

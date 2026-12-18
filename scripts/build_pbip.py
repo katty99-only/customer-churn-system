@@ -21,6 +21,60 @@ PBIP_DIR = ROOT / "powerbi" / "pbip"
 REPORT_DIR = PBIP_DIR / "churn_dashboard.Report"
 MODEL_DIR = PBIP_DIR / "churn_dashboard.SemanticModel"
 TABLE_TMDL = MODEL_DIR / "definition" / "tables" / "churn_clean.tmdl"
+CLEAN_CSV = ROOT / "data" / "processed" / "churn_clean.csv"
+
+_FACTS: dict[str, float] | None = None
+
+
+def facts() -> dict[str, float]:
+    """看板里所有对外文案的数字现算，禁止手写。
+
+    踩过的坑：行动页 ④ 曾写「在网 0–6 个月流失率 54.3%」，而 54.3% 其实是
+    **0–5 个月**（1,371 人），0–6 个月（1,481 人）是 52.9%——差一个月的口径，
+    数字就差 1.4 个百分点。这里统一从清洗后的 CSV 现算，改数据即改文案。
+    """
+    global _FACTS
+    if _FACTS is not None:
+        return _FACTS
+    import pandas as pd
+
+    df = pd.read_csv(CLEAN_CSV)
+
+    def rate(mask) -> float:
+        sub = df[mask]
+        return float(sub["ChurnFlag"].mean() * 100)
+
+    churn = df["ChurnFlag"] == 1
+    seg_a = df["TotalCharges"] >= 4000
+    mtm = df["Contract"] == "Month-to-month"
+    two = df["Contract"] == "Two year"
+    fiber = df["InternetService"] == "Fiber optic"
+    none_net = df["InternetService"] == "No"
+    echeck = df["PaymentMethod"] == "Electronic check"
+    auto = df["PaymentMethod"].str.endswith("(automatic)")
+    young6 = df["tenure"] <= 6
+
+    _FACTS = {
+        "n": float(len(df)),
+        "churn_rate": float(churn.mean() * 100),
+        "monthly_pool": float(df["MonthlyCharges"].sum()),
+        "rate_mtm": rate(mtm),
+        "rate_two": rate(two),
+        "rate_echeck": rate(echeck),
+        "rate_auto": rate(auto),
+        "rate_fiber_mtm": rate(mtm & fiber),
+        "rate_young6": rate(young6),
+        "rate_later": rate(df["tenure"] >= 12),
+        "rate_none_net": rate(none_net),
+        "rate_two_none": rate(two & none_net),
+        "a_share": float(seg_a.mean() * 100),
+        "a_churn": rate(seg_a),
+        "a_charge_share": float(df.loc[seg_a, "TotalCharges"].sum()
+                               / df["TotalCharges"].sum() * 100),
+        "a_monthly_share": float(df.loc[seg_a, "MonthlyCharges"].sum()
+                                / df["MonthlyCharges"].sum() * 100),
+    }
+    return _FACTS
 
 ENTITY = "churn_clean"
 PAGE_W, PAGE_H = 1920, 1080
@@ -301,22 +355,57 @@ def table_visual(
     }
 
 
-def textbox(name: str, x: int, y: int, w: int, h: int, paragraphs: list[tuple[str, str, bool]], z: int = 0) -> dict:
+def _char_px(ch: str, size: int) -> float:
+    """保守估算单字宽度（按实测 12pt 中文约 19~20px 反推，宁可多断一行也不裁切）。"""
+    return size * 1.75 if ord(ch) > 127 else size * 0.85
+
+
+def _width(text: str, size: int) -> float:
+    return sum(_char_px(ch, size) for ch in text)
+
+
+BREAK_CHARS = "，；。、！？： "
+
+
+def _wrap(text: str, size: int, max_px: float) -> list[str]:
+    """按估算宽度折行，且尽量在标点处断开（避免出现只有一个「。」的孤行）。
+
+    Power BI 文本框在 PBIP 里不显式分段就会溢出容器被裁掉（实测：行动页句子
+    超过容器宽度后右侧被条形图盖住），所以这里自己切段。
+    """
+    if _width(text, size) <= max_px:
+        return [text]
+    total = _width(text, size)
+    ideal = max(8, min(len(text) - 2, int(len(text) * max_px / total * 0.95)))
+    best: tuple[int, int] | None = None
+    for i, ch in enumerate(text):
+        if ch in BREAK_CHARS:
+            dist = abs(i + 1 - ideal)
+            if best is None or dist < best[0]:
+                best = (dist, i + 1)
+    cut = best[1] if best and best[0] <= 12 else ideal
+    if cut <= 0 or cut >= len(text):
+        return [text]
+    return [text[:cut]] + _wrap(text[cut:], size, max_px)
+
+
+def textbox(name: str, x: int, y: int, w: int, h: int, paragraphs: list[tuple[str, int, bool]], z: int = 0) -> dict:
     runs = []
     for text, size, bold in paragraphs:
-        runs.append(
-            {
-                "textRuns": [
-                    {
-                        "value": text,
-                        "textStyle": {
-                            "fontSize": f"{size}pt",
-                            "fontWeight": "bold" if bold else "normal",
-                        },
-                    }
-                ]
-            }
-        )
+        for line in _wrap(text, size, w - 30):
+            runs.append(
+                {
+                    "textRuns": [
+                        {
+                            "value": line,
+                            "textStyle": {
+                                "fontSize": f"{size}pt",
+                                "fontWeight": "bold" if bold else "normal",
+                            },
+                        }
+                    ]
+                }
+            )
     return {
         "$schema": VISUAL_SCHEMA,
         "name": name,
@@ -364,6 +453,7 @@ def kpi_row(specs: list[tuple[str, str]], y: int = 104, page_key: str = "") -> l
 
 def build_report() -> None:
     pages: list[tuple[str, dict, dict[str, dict]]] = []
+    f = facts()
 
     # ---------------- 第 1 页：总览 ----------------
     p1 = "overview"
@@ -374,7 +464,11 @@ def build_report() -> None:
             24,
             1400,
             74,
-            [("客户流失分析总览", 24, True), ("7,043 位客户 · 流失率 26.5% · 月度月费池 456,117", 12, False)],
+            [
+                ("客户流失分析总览", 24, True),
+                (f"{f['n']:,.0f} 位客户 · 流失率 {f['churn_rate']:.1f}% · "
+                 f"月度月费池 {f['monthly_pool']:,.0f}", 10, False),
+            ],
             z=0,
         )
     ]
@@ -459,7 +553,7 @@ def build_report() -> None:
             74,
             [
                 ("结构与交叉拆解", 24, True),
-                ("合同 × 付款方式 × 网络服务：找流失率最高的组合", 12, False),
+                ("合同 × 付款方式 × 网络服务：找流失率最高的组合", 10, False),
             ],
             z=0,
         ),
@@ -523,7 +617,7 @@ def build_report() -> None:
             74,
             [
                 ("客户价值分层", 24, True),
-                ("按累计消费额分层：A ≥ 4,000 / B 1,500–4,000 / C < 1,500", 12, False),
+                ("按累计消费额分层：A ≥ 4,000 / B 1,500–4,000 / C < 1,500", 10, False),
             ],
             z=0,
         )
@@ -617,18 +711,24 @@ def build_report() -> None:
             912,
             700,
             [
-                ("① 优先守住光纤 + 月付客户", 16, True),
-                ("月付 × 光纤组合流失率 54.6%，是全表最高的单一组合，占流失月费池的比例最大。", 12, False),
-                ("② 两年合约是唯一的结构性护城河", 16, True),
-                ("两年合约流失率 2.8%，比月付（42.7%）低约 40 个百分点；把月付客户迁到一年/两年合约是最直接的降流失动作。", 12, False),
-                ("③ 取消电子支票，推自动扣款", 16, True),
-                ("电子支票流失率 45.3%，自动扣款合计仅 16.0%，相差约 2.8 倍。", 12, False),
-                ("④ 新客前 6 个月是黄金窗口", 16, True),
-                ("在网 0–6 个月流失率 54.3%，12 个月后降到 25% 以下；首年合约 + 主动关怀的投入回报最高。", 12, False),
-                ("⑤ A 层客户只占 23.4%，却贡献 59.9% 累计消费", 16, True),
-                ("A 层流失率 14.7% 最低但单体价值最高，任何 A 层流失都等价于多个 C 层客户；A 层当期月费占比 34.1%。", 12, False),
-                ("⑥ 无网络服务客户不是安全区", 16, True),
-                ("无网络服务流失率 7.4%，但两年合约 × 无网络仅 0.8%，说明低流失来自合约锁定而不是产品粘性。", 12, False),
+                ("① 优先守住光纤 + 月付客户", 14, True),
+                (f"月付 × 光纤组合流失率 {f['rate_fiber_mtm']:.1f}%，是全表最高的单一组合，"
+                 "占流失月费池的比例最大。", 10, False),
+                ("② 两年合约是唯一的结构性护城河", 14, True),
+                (f"两年合约流失率 {f['rate_two']:.1f}%，比月付（{f['rate_mtm']:.1f}%）低约 "
+                 f"{f['rate_mtm'] - f['rate_two']:.0f} 个百分点；把月付客户迁到一年/两年合约是最直接的降流失动作。", 10, False),
+                ("③ 取消电子支票，推自动扣款", 14, True),
+                (f"电子支票流失率 {f['rate_echeck']:.1f}%，自动扣款合计仅 {f['rate_auto']:.1f}%，"
+                 f"相差约 {f['rate_echeck'] / f['rate_auto']:.1f} 倍。", 10, False),
+                ("④ 新客前 6 个月是黄金窗口", 14, True),
+                (f"在网 0–6 个月流失率 {f['rate_young6']:.1f}%，12 个月以上降到 "
+                 f"{f['rate_later']:.1f}%；首年合约 + 主动关怀的投入回报最高。", 10, False),
+                (f"⑤ A 层客户只占 {f['a_share']:.1f}%，却贡献 {f['a_charge_share']:.1f}% 累计消费", 14, True),
+                (f"A 层流失率 {f['a_churn']:.1f}% 最低但单体价值最高，任何 A 层流失都等价于多个 C 层客户；"
+                 f"A 层当期月费占比 {f['a_monthly_share']:.1f}%。", 10, False),
+                ("⑥ 无网络服务客户不是安全区", 14, True),
+                (f"无网络服务流失率 {f['rate_none_net']:.1f}%，但两年合约 × 无网络仅 "
+                 f"{f['rate_two_none']:.1f}%，说明低流失来自合约锁定而不是产品粘性。", 10, False),
             ],
             z=1,
         ),

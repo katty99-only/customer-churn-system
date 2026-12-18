@@ -42,10 +42,10 @@ sqlalchemy 2.0.36  pymysql 1.1.1      streamlit 1.40.1
 | 三 | MySQL 数据库建设 + SQL 分析 | ✅ 完成 | 四表各 7,043 行、24 条 SQL 全部执行成功、`reports/docs/sql_analysis_report.md` |
 | 四 | Python 探索性分析（EDA + 分群） | ✅ 完成 | 11 张图、`reports/docs/eda_summary.md`、`notebooks/exploratory_analysis.ipynb`（已执行） |
 | 五 | 机器学习流失预测 | ✅ 完成 | 8 组配置交叉验证、`models/churn_model.pkl`、`reports/docs/model_evaluation_report.md`、`notebooks/churn_prediction.ipynb`（已执行） |
-| 六 | Power BI 看板 | ✅ 完成 | `powerbi/churn_dashboard.pbix`（413,834 B，4 页 33 个视觉对象，Power BI 实测「第 4 页(共 4 页)」）+ PBIP 文本工程 + `powerbi/churn_dashboard_4pages.pbit`；证据 `reports/powerbi/churn_dashboard_4pages.pdf`（4 页）与 4 张 3075×1763 截图；`verify_all` 产物体检含「Power BI 看板」自动校验 |
+| 六 | Power BI 看板 | ✅ 完成 | `powerbi/churn_dashboard.pbix`（413,870 B，4 页 33 个视觉对象，Power BI 实测「第 4 页(共 4 页)」）+ PBIP 文本工程 + `powerbi/churn_dashboard_4pages.pbit`；证据 `reports/powerbi/churn_dashboard_4pages.pdf`（4 页）与 4 张 3075×1763 截图；`verify_all` 产物体检含「Power BI 看板」自动校验 |
 | 七 | Streamlit 交互系统 | ✅ 完成 | 7 页全部通过 AppTest 冒烟测试（8/8），真实 MySQL 数据源 + CSV 兜底；✅ 2026-12-18 增补"运营名单导出"：业务建议页/批量打分页均可导出 Excel 工作簿（风险名单/分层汇总/预算测算/口径说明），另有 CLI `scripts/export_risk_list.py`；✅ 增补"预算—收益测算器"：按边际收益算最优触达量，可调预算/成本/挽留率 |
 | 八 | 业务分析报告（PDF） | ✅ 完成 | `reports/客户流失分析报告.pdf`（10 页，2.28 MB，含 9 张图 / 5 张表，已逐页目视核验） |
-| 九 | 测试与质量验收 | ✅ 完成 | `tests/`（5 个文件 51 条用例，全绿）、`reports/docs/test_report.md`、`pytest.ini` |
+| 九 | 测试与质量验收 | ✅ 完成 | `tests/`（5 个文件 52 条用例，全绿）、`reports/docs/test_report.md`、`pytest.ini` |
 | 十 | GitHub / 简历 / 作品集 | ✅ 完成 | `README.md`（重写）、`docs/architecture.md`、`docs/resume_bullets.md`、`docs/interview_qa.md`、`docs/demo_script.md`、`reports/figures/00_architecture.png` |
 
 ---
@@ -514,15 +514,17 @@ sqlalchemy 2.0.36  pymysql 1.1.1      streamlit 1.40.1
 |---|---|
 | 生成器 | 新增 `scripts/build_pbip.py`（约 700 行）：以 `powerbi/pbip_base/churn_clean.base.tmdl` 为基线注入 **1 个计算列 `价值分层`**（`SWITCH(TRUE(), TotalCharges>=4000,"A 高价值", >=1500,"B 中价值","C 长尾")`）+ **24 条度量**，再生成 4 页 × 33 个视觉对象（card / barChart / textbox） |
 | 页面 | 01 客户流失总览（6 KPI 卡 + 5 张流失率条形图）／02 结构与交叉（付款×合同、网络×合同系列图 + 订阅数、技术支持）／03 价值分层（6 KPI 卡 + 5 图）／04 行动建议（6 条文案 + 2 张敞口图）；画布 1920×1080、FitToPage |
-| 正式产物 | `powerbi/churn_dashboard.pbix` **413,834 B / 4 页**（Power BI 实测显示「第 4 页(共 4 页)」，标题无「Power BI 项目」后缀，即普通 pbix）；`powerbi/churn_dashboard_4pages.pbit` 43,665 B 模板；`powerbi/pbip/` 文本工程入库 |
-| 证据 | `reports/powerbi/churn_dashboard_4pages.pdf`（801,013 B / 4 页，已清「自动恢复」信息栏）+ 4 张 3075×1763 PNG（150 dpi 由 PDF 渲染，装 `pymupdf`） |
+| 正式产物 | `powerbi/churn_dashboard.pbix` **413,870 B / 4 页**（Power BI 实测显示「第 4 页(共 4 页)」，标题无「Power BI 项目」后缀，即普通 pbix）；`powerbi/churn_dashboard_4pages.pbit` 43,663 B 模板；`powerbi/pbip/` 文本工程入库 |
+| 证据 | `reports/powerbi/churn_dashboard_4pages.pdf`（801,481 B / 4 页，最终版，第 4 页 10pt 折行无裁切）+ 4 张 3075×1763 PNG（150 dpi 由 PDF 渲染，装 `pymupdf`） |
 | 踩坑一：TMDL 语法 | `//` 注释非法（`InvalidLineType`）；表级 `lineageTag` 必须紧跟 `table` 行，否则 `Invalid indentation`；漏写 `table churn_clean` 首行会报 `Line 2 Property`。故改为「基线文件 + 程序化插入」而非整文件手写 |
 | 踩坑二：卡片缩写 | 数字被缩成「7 千 / 456 千」→ 增 5 条 `FORMAT(...,"#,##0")` 文本度量供卡片；新版 `cardVisual` 藏不掉字段名小标签 → 退回经典 `card` + Values 角色 + `categoryLabels show=false` |
 | 踩坑三：表格 | `tableEx` 4 列只渲染 1 列，schema 原因未查明 → 本看板全部改用 `barChart`，不硬碰 |
 | 踩坑四：落回 pbix | PBIP 模式下「另存为」只能出 PBIP。正解：PBIP → 导出「Power BI 模板(.pbit)」→ 重开 pbit →「保存复制」选 `powerbi/` → 只填短名 `churn_dashboard.pbix` → 保存。对话框里**绝不能用 UIA 匹配 `*pbix*`**（会命中文件行、把文件名改脏），只能写 AutomationId=1001 的编辑框 |
+| 踩坑五：文本框溢出 | PBIP 的 textbox 不做显式分段就会溢出，被右侧条形图遮住（12pt 版第 4 页右侧被裁）。`wordWrap` 在 Admin 级 schema 里没有可用写法，只能自己按像素估算折行：最终 body **10pt** + 标点优先折行（12 段、无孤行、无裁切），max_px = 框宽 − 30 |
+| 踩坑六：保存对话框选中项劫持文件名 | 「另存为」对话框里若列表有文件处于选中态，**文件名编辑框的内容会被忽略**，保存时按选中项覆盖（本轮撞到会覆盖 `churn_dashboard_v1_4cards.pbix`）。解法：先点目录再点空白取消选中，或先把旧文件复制到临时目录备份、允许覆盖后再换名还原 |
 | 自查抓到的口径错 | 行动页文案手写「A 层降 14.8% / 贡献 60.0%」，而看板现算是 **14.7% / 59.9%**（pandas 复核 14.745% / 59.948%）。改文案 → 重生成 PBIP → 重导 pbit → 重存 pbix，当前 pbix 内已是修正值 |
-| 自动校验 | `verify_all` 产物体检新增「**Power BI 看板**」：4 页 / 视觉对象 ≥25 / 含 `流失率·月度收入·A层流失率` / 视觉对象实际引用度量 ≥10 / pbix >400 KB。`tests/test_07_doc_consistency.py` 新增 3 条（页数与每页视觉对象数、度量能在 TMDL 解析、pbix+pbit+PDF+4 PNG 齐备），用例总数 47 → **51**（页数/度量 3 条 + DAX 库同源 1 条） |
-| 文档同步 | `reports/powerbi/README.md` 全文重写为「已完成」并补复现步骤与踩坑清单；README / architecture / demo_script / interview_qa / resume_bullets 的测试条数改 50；本表阶段六、阶段九状态更新 |
+| 自动校验 | `verify_all` 产物体检新增「**Power BI 看板**」：4 页 / 视觉对象 ≥25 / 含 `流失率·月度收入·A层流失率` / 视觉对象实际引用度量 ≥10 / pbix >400 KB。`tests/test_07_doc_consistency.py` 新增 3 条（页数与每页视觉对象数、度量能在 TMDL 解析、pbix+pbit+PDF+4 PNG 齐备），用例总数 47 → **52**（页数/度量 3 条 + DAX 库同源 1 条 + 行动文案现算 1 条） |
+| 文档同步 | `reports/powerbi/README.md` 全文重写为「已完成」并补复现步骤与踩坑清单；README / architecture / demo_script / interview_qa / resume_bullets 的测试条数统一改 52（47 → 52，新增 5 条 PBIP/Power BI 用例）；本表阶段六、阶段九状态更新 |
 
 ### 10.5 下一步（可选，非阻塞）
 
