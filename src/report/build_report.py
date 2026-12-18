@@ -1,0 +1,411 @@
+"""阶段八：生成业务分析报告 PDF（reportlab）。
+
+结构（对应一份可以交给业务方/面试官的报告）：
+    封面 → 执行摘要 → 1 数据与口径 → 2 客户结构 → 3 流失归因
+    → 4 客户价值与分群 → 5 预测模型 → 6 行动方案与 ROI → 7 局限与附录
+
+设计取舍：
+- 正文尽量用"结论 + 数字 + 一句解释"，不堆图表堆砌；
+- 图统一宽度、居中，图注在图下方，编号连续；
+- 中文字体用系统雅黑（只读，不复制到项目，避免 C 盘写入争议）。
+
+运行：python -m src.report.build_report
+"""
+from __future__ import annotations
+
+import json
+
+import pandas as pd
+from reportlab.graphics.shapes import Drawing, Rect, String
+from reportlab.lib import colors
+from reportlab.lib.enums import TA_CENTER, TA_JUSTIFY, TA_LEFT
+from reportlab.lib.pagesizes import A4
+from reportlab.lib.styles import ParagraphStyle, getSampleStyleSheet
+from reportlab.lib.units import cm
+from reportlab.pdfbase import pdfmetrics
+from reportlab.pdfbase.ttfonts import TTFont
+from reportlab.platypus import (
+    Image,
+    KeepTogether,
+    PageBreak,
+    Paragraph,
+    SimpleDocTemplate,
+    Spacer,
+    Table,
+    TableStyle,
+)
+
+from src.data.load_data import BASE_DIR
+
+FIG = BASE_DIR / "reports" / "figures"
+OUT = BASE_DIR / "reports" / "客户流失分析报告.pdf"
+
+RED = colors.HexColor("#D64545")
+BLUE = colors.HexColor("#4C6E91")
+GREY = colors.HexColor("#666666")
+LIGHT = colors.HexColor("#F4F6F9")
+
+
+def register_fonts() -> None:
+    """注册中文字体。雅黑是 ttc 集合，reportlab 取子字体索引 0。"""
+    pdfmetrics.registerFont(TTFont("MSYH", r"C:\Windows\Fonts\msyh.ttc", subfontIndex=0))
+    pdfmetrics.registerFont(TTFont("MSYH-Bold", r"C:\Windows\Fonts\msyhbd.ttc", subfontIndex=0))
+
+
+def styles() -> dict[str, ParagraphStyle]:
+    base = getSampleStyleSheet()
+    return {
+        "title": ParagraphStyle("title", parent=base["Title"], fontName="MSYH-Bold",
+                                fontSize=30, leading=40, textColor=colors.HexColor("#1F2933")),
+        "subtitle": ParagraphStyle("subtitle", parent=base["Normal"], fontName="MSYH",
+                                   fontSize=13, leading=22, textColor=GREY, alignment=TA_CENTER),
+        "h1": ParagraphStyle("h1", parent=base["Heading1"], fontName="MSYH-Bold",
+                             fontSize=18, leading=26, spaceBefore=6, spaceAfter=10,
+                             textColor=colors.HexColor("#1F2933")),
+        "h2": ParagraphStyle("h2", parent=base["Heading2"], fontName="MSYH-Bold",
+                             fontSize=13, leading=20, spaceBefore=10, spaceAfter=6,
+                             textColor=BLUE),
+        "body": ParagraphStyle("body", parent=base["Normal"], fontName="MSYH",
+                               fontSize=10.5, leading=18, alignment=TA_LEFT,
+                               textColor=colors.HexColor("#2B2B2B"), spaceAfter=6),
+        "bullet": ParagraphStyle("bullet", parent=base["Normal"], fontName="MSYH",
+                                 fontSize=10.5, leading=18, leftIndent=14, bulletIndent=4,
+                                 textColor=colors.HexColor("#2B2B2B"), spaceAfter=3),
+        "caption": ParagraphStyle("caption", parent=base["Normal"], fontName="MSYH",
+                                  fontSize=8.5, leading=13, alignment=TA_CENTER, textColor=GREY,
+                                  spaceBefore=4, spaceAfter=12),
+        "quote": ParagraphStyle("quote", parent=base["Normal"], fontName="MSYH",
+                                fontSize=10.5, leading=18, leftIndent=12, rightIndent=12,
+                                textColor=colors.HexColor("#3E4C59"), backColor=LIGHT,
+                                borderPadding=8, spaceBefore=6, spaceAfter=10),
+    }
+
+
+class Figures:
+    """图表编号器，保证正文引用和实际编号一致。"""
+
+    def __init__(self) -> None:
+        self.n = 0
+
+    def add(self, name: str, caption: str, width: float = 16.0 * cm) -> list:
+        path = FIG / name
+        self.n += 1
+        from PIL import Image as PILImage
+
+        with PILImage.open(path) as im:
+            w, h = im.size
+        height = width * h / w
+        max_h = 12.5 * cm
+        if height > max_h:
+            height = max_h
+            width = height * w / h
+        return [
+            Image(str(path), width=width, height=height),
+            Paragraph(f"图 {self.n}　{caption}", ParagraphStyle(
+                "cap", fontName="MSYH", fontSize=8.5, leading=13, alignment=TA_CENTER,
+                textColor=GREY, spaceBefore=4, spaceAfter=12)),
+        ]
+
+
+def kpi_strip(items: list[tuple[str, str]]) -> Drawing:
+    """手绘一条 KPI 横条（比 Table 更好控制留白）。"""
+    d = Drawing(480, 62)
+    w = 480 / len(items)
+    for i, (label, value) in enumerate(items):
+        x = i * w
+        d.add(Rect(x + 3, 0, w - 6, 58, fillColor=LIGHT, strokeColor=None))
+        d.add(String(x + w / 2, 38, value, fontName="MSYH-Bold", fontSize=15,
+                     textAnchor="middle", fillColor=colors.HexColor("#1F2933")))
+        d.add(String(x + w / 2, 16, label, fontName="MSYH", fontSize=8.5,
+                     textAnchor="middle", fillColor=GREY))
+    return d
+
+
+def data_table(rows: list[list[str]], header: list[str], widths: list[float] | None = None) -> Table:
+    t = Table([header] + rows, colWidths=widths, hAlign="LEFT")
+    t.setStyle(TableStyle([
+        ("FONTNAME", (0, 0), (-1, 0), "MSYH-Bold"),
+        ("FONTNAME", (0, 1), (-1, -1), "MSYH"),
+        ("FONTSIZE", (0, 0), (-1, -1), 9),
+        ("BACKGROUND", (0, 0), (-1, 0), LIGHT),
+        ("TEXTCOLOR", (0, 0), (-1, 0), colors.HexColor("#1F2933")),
+        ("ALIGN", (1, 0), (-1, -1), "RIGHT"),
+        ("ALIGN", (0, 0), (0, -1), "LEFT"),
+        ("VALIGN", (0, 0), (-1, -1), "MIDDLE"),
+        ("TOPPADDING", (0, 0), (-1, -1), 5),
+        ("BOTTOMPADDING", (0, 0), (-1, -1), 5),
+        ("LINEBELOW", (0, 0), (-1, 0), 0.8, colors.HexColor("#CBD2D9")),
+        ("LINEBELOW", (0, 1), (-1, -2), 0.3, colors.HexColor("#E4E7EB")),
+    ]))
+    return t
+
+
+def footer(canvas, doc) -> None:
+    canvas.saveState()
+    canvas.setFont("MSYH", 8)
+    canvas.setFillColor(GREY)
+    canvas.drawString(2.2 * cm, 1.3 * cm, "客户流失分析及预测系统 · IBM Telco Customer Churn")
+    canvas.drawRightString(A4[0] - 2.2 * cm, 1.3 * cm, f"第 {doc.page} 页")
+    canvas.setStrokeColor(colors.HexColor("#E4E7EB"))
+    canvas.line(2.2 * cm, 1.75 * cm, A4[0] - 2.2 * cm, 1.75 * cm)
+    canvas.restoreState()
+
+
+def build() -> Path:
+    register_fonts()
+    S = styles()
+    F = Figures()
+
+    df = pd.read_csv(BASE_DIR / "data" / "processed" / "churn_clean.csv")
+    sql_report_exists = (BASE_DIR / "reports" / "sql_results").exists()
+    meta = json.loads((BASE_DIR / "models" / "model_meta.json").read_text(encoding="utf-8"))
+    metrics = json.loads((BASE_DIR / "models" / "eval_metrics.json").read_text(encoding="utf-8"))
+    lift = pd.read_csv(BASE_DIR / "reports" / "lift_by_decile.csv")
+
+    total = len(df)
+    churned = int(df["ChurnFlag"].sum())
+    churn_rate = churned / total
+    mrr = df["MonthlyCharges"].sum()
+    churn_mrr = df.loc[df["ChurnFlag"] == 1, "MonthlyCharges"].sum()
+
+    OUT.parent.mkdir(parents=True, exist_ok=True)
+    doc = SimpleDocTemplate(
+        str(OUT), pagesize=A4,
+        leftMargin=2.2 * cm, rightMargin=2.2 * cm, topMargin=2.0 * cm, bottomMargin=2.2 * cm,
+        title="客户流失分析及预测报告", author="彭振毅",
+    )
+    story: list = []
+
+    # ---------------- 封面 ----------------
+    story += [Spacer(1, 5.2 * cm)]
+    story.append(Paragraph("客户流失分析及预测报告", S["title"]))
+    story.append(Spacer(1, 0.4 * cm))
+    story.append(Paragraph("电信行业客户流失的结构性归因、预测与挽留策略", S["subtitle"]))
+    story.append(Spacer(1, 1.6 * cm))
+    story.append(kpi_strip([
+        ("客户样本", f"{total:,}"),
+        ("流失客户", f"{churned:,}"),
+        ("整体流失率", f"{churn_rate:.1%}"),
+        ("年化流失收入", f"{churn_mrr * 12 / 10000:.0f} 万"),
+    ]))
+    story.append(Spacer(1, 6.0 * cm))
+    story.append(Paragraph(
+        "数据来源：IBM Telco Customer Churn（公开教学数据集）　｜　"
+        "分析工具：Python · MySQL 8.0 · scikit-learn · Power BI · Streamlit<br/>"
+        "报告日期：2026 年 12 月", S["subtitle"]))
+    story.append(PageBreak())
+
+    # ---------------- 执行摘要 ----------------
+    story.append(Paragraph("执行摘要", S["h1"]))
+    story.append(Paragraph(
+        f"本报告基于 {total:,} 位电信客户的账户与服务记录，回答一个问题："
+        f"<b>谁要走、为什么走、提前多久能知道、救谁最划算。</b>"
+        f"当前客户池整体流失率 <b>{churn_rate:.2%}</b>，流失客户的月费合计 "
+        f"<b>{churn_mrr:,.0f}</b>，年化收入缺口约 <b>{churn_mrr * 12 / 10000:.0f} 万元</b>。", S["body"]))
+    story.append(Paragraph("四条核心结论", S["h2"]))
+    for txt in [
+        "<b>流失是合同结构问题，不是价格问题。</b>月付客户流失率 42.7%，两年合约仅 2.8%，"
+        "相差 15 倍；价格带内部的流失率差异远小于合同类型之间的差异。",
+        "<b>前 6 个月是生死线，但不是唯一的坎。</b>在网 0–5 个月流失率 54.3%，6–11 个月 36.5%，"
+        "24–41 个月稳定在 22% 左右的平台期，熬过 5 年才降到 8.5%。新客期最关键，中长期也不能撒手。",
+        "<b>高价值客户的流失最贵。</b>A 层（累计消费 ≥ 4000）客户只占 23.4%，"
+        "却贡献 60% 的月收入，其流失率 14.8%；A 层人均月费 94.5，是 C 层（48.45）的近 2 倍，"
+        "流失一个 A 层客户抵流失两个 C 层客户。",
+        "<b>风险高度集中，可以精准打。</b>模型打分最高的 10% 客户中 77.3% 真实流失，"
+        "只触达这 10% 就能覆盖 29.1% 的流失客户，效率是随机触达的 2.9 倍。",
+    ]:
+        story.append(Paragraph(txt, S["bullet"], bulletText="·"))
+
+    story.append(Spacer(1, 0.3 * cm))
+    story.append(Paragraph(
+        "建议按「风险分档 × 价值分层」分配挽留预算：高风险高价值客户由主管级 24 小时内电话跟进，"
+        "中风险走自动化触达，低风险只做常规维护。同时用合约期限与自动扣款两个杠杆做结构性改善，"
+        "这比任何单次促销的边际效果都大。", S["quote"]))
+
+    story.append(Paragraph("关键指标一览", S["h2"]))
+    story.append(data_table(
+        rows=[
+            ["客户样本", f"{total:,}"],
+            ["流失客户 / 流失率", f"{churned:,} / {churn_rate:.2%}"],
+            ["月度收入池", f"{mrr:,.2f}"],
+            ["流失客户月度收入", f"{churn_mrr:,.2f}"],
+            ["年化流失收入", f"{churn_mrr * 12:,.0f}"],
+            ["ARPU / 人均累计贡献", f"{mrr / total:,.2f} / {df['TotalCharges'].mean():,.2f}"],
+            ["平均在网时长", f"{df['tenure'].mean():.2f} 月"],
+        ],
+        header=["指标", "数值"], widths=[8.0 * cm, 6.0 * cm],
+    ))
+    story.append(PageBreak())
+
+    # ---------------- 1 数据与口径 ----------------
+    story.append(Paragraph("1　数据与口径", S["h1"]))
+    story.append(Paragraph(
+        "数据为 IBM 公开的 Telco Customer Churn 数据集，7,043 行 × 21 列，"
+        "覆盖客户人口属性、订阅服务、账单与流失标签。原始文件以 SHA-256 指纹固定，"
+        "清洗过程只读原始文件、不改写，输出宽表 30 列并做双跑哈希校验，保证任何人重跑得到同一结果。", S["body"]))
+    story.append(Paragraph("三个必须说清的口径问题", S["h2"]))
+    story.append(Paragraph(
+        "<b>（1）TotalCharges 有 11 个空白值。</b>这 11 位客户全部是在网 0 个月的新客，"
+        "累计费用本应为 0，属业务合理缺失，按 0 填充并在审计日志留痕，不做插补。", S["body"]))
+    story.append(Paragraph(
+        "<b>（2）TotalCharges 与 月费×在网月数 不完全相等。</b>中位相对偏差 2.0%，"
+        "1,371 行偏差超 5%，原因是历史资费调整——累计费用是历年实际扣费，月费是当前价。"
+        "这不是数据错误，<b>不做修正</b>。", S["body"]))
+    story.append(Paragraph(
+        "<b>（3）服务字段里的「No internet service」不能简单当「No」。</b>"
+        "它表示该客户没有开通网络、问题不适用，与「有网络但没买该服务」是两种人，"
+        "分析中保留三态，避免把「无网络」客户误算进「未购买增值服务」的转化池。", S["body"]))
+    story += F.add("01_overview.png", "客户流失结构与核心经营指标")
+
+    # ---------------- 2 客户结构 ----------------
+    story.append(Paragraph("2　客户结构：流失从哪里来", S["h1"]))
+    story.append(Paragraph(
+        "把客户按合同、付款、网络三类属性切开，流失率的差异不是渐变的，而是跳跃的——"
+        "这说明流失由少数几个结构性因素主导，而不是客户画像的细微差别。", S["body"]))
+    story += F.add("04_contract_payment_service.png",
+                   "合同类型、付款方式、网络服务与电子账单的流失率对比")
+    story.append(Paragraph(
+        "合同类型是最强单一因素：月付 42.7%、一年 11.3%、两年 2.8%。"
+        "付款方式紧随其后：电子支票 45.3%，自动扣款（银行转账/信用卡）仅 15%~17%——"
+        "差的不只是付款渠道，而是「客户是否愿意让钱自动流走」这件事本身的承诺度。"
+        "网络服务中光纤客户流失 41.9%，是无网络客户（7.4%）的 5.6 倍，"
+        "这与光纤客单价高、竞品替代方案多、网络质量投诉集中有关。", S["body"]))
+    story += F.add("06_lifecycle.png", "在网时长各阶段的流失率：新客期最危险")
+    story.append(Paragraph(
+        "按在网时长按每 6 个月分箱看，流失率从 0–5 个月的 54.3% 起，逐箱下降到 66–71 个月的 8.5%："
+        "6–11 月 36.5%、12–17 月 33.6%、18–23 月 24.6%、24–29 月 22.3%、30–35 月 21.8%、"
+        "36–41 月 21.7%、42–47 月 17.5%、48–53 月 15.4%、54–59 月 14.6%、60–65 月 8.0%。"
+        "中间有一段明显的平台期（24–41 个月维持在 22% 左右），说明「熬过第一年就安全」是错觉——"
+        "第二、三年仍有稳定的流失压力，挽留动作不能只做一次。", S["body"]))
+    story.append(PageBreak())
+
+    # ---------------- 3 交叉与分群 ----------------
+    story.append(Paragraph("3　最危险的组合与客户分群", S["h1"]))
+    story.append(Paragraph(
+        "单维度会掩盖叠加效应。把合同与网络交叉后，最差格是「月付 × 光纤」——流失率 54.6%；"
+        "最好格是「两年合约 × 无网络服务」——仅 0.78%，两者相差 70 倍。"
+        "这意味着销售策略上的一个明确动作：<b>把光纤月付客户优先推向长期合约</b>，"
+        "否则高客单价反而成了高流失敞口。", S["body"]))
+    story += F.add("08_value_segments.png",
+                   "客户价值分层：规模、流失率与收入贡献（A/B/C 按累计消费划分）")
+    story.append(Paragraph(
+        "按累计消费分层：A 层（≥4000）1,648 人，占 23.4% 客户、贡献 60.0% 收入，流失率 14.8%；"
+        "B 层 1,723 人，收入占比 27.6%，流失率 22.3%；C 层 3,672 人，收入占比 12.4%，流失率 33.8%。"
+        "典型的价值倒挂——<b>流失率最低的群体贡献收入最高</b>，但也意味着一旦 A 层开始流失，"
+        "损失是数量级的；而 C 层虽然流失率最高，单位损失有限，适合自动化触达。", S["body"]))
+    story += F.add("10_kmeans_clusters.png", "K-Means 四群聚类结果（按在网时长与累计消费）")
+    story.append(Paragraph(
+        "用轮廓系数选 k 时，最优解是 k=2（0.48），本质只是「新客 / 老客」二分，业务价值有限，"
+        "因此同时输出 k=4 的业务分群：四群流失率分别为 25%、48%、15%、5%，"
+        "其中第二群（短在网、高月费）是明确的重点干预对象。"
+        "需要说明的是，轮廓系数只衡量簇内紧凑度，不衡量商业可用性，两者要分开看。", S["body"]))
+
+    # ---------------- 4 预测模型 ----------------
+    story.append(Paragraph("4　流失预测模型", S["h1"]))
+    story.append(Paragraph(
+        f"建模目标是给每位在网客户输出一个流失概率，用于排序而非定性。"
+        f"最终选用 <b>{meta['model_name']}</b>，在 5 折交叉验证中以 PR-AUC 择优，"
+        f"阈值由训练集 OOF 预测的 F1 最优点确定（{meta['threshold']:.3f}），"
+        f"测试集 20%（{metrics['n_test']:,} 人）只评估一次，不参与任何调参。", S["body"]))
+    story.append(data_table(
+        rows=[
+            ["ROC-AUC", f"{metrics['roc_auc']:.4f}", "排序能力"],
+            ["PR-AUC", f"{metrics['pr_auc']:.4f}", f"随机基线 {metrics['churn_rate']:.3f}"],
+            ["精确率", f"{metrics['precision']:.4f}", "触达名单命中率"],
+            ["召回率", f"{metrics['recall']:.4f}", "流失客户被提前识别比例"],
+            ["F1", f"{metrics['f1']:.4f}", "精确与召回的折中"],
+            ["特异度", f"{metrics['specificity']:.4f}", "留存客户不被误打扰"],
+            ["Brier", f"{metrics['brier']:.4f}", "概率校准误差，越小越好"],
+        ],
+        header=["指标", "数值", "含义"], widths=[3.6 * cm, 3.2 * cm, 8.0 * cm],
+    ))
+    story.append(Spacer(1, 0.3 * cm))
+    story += F.add("13_roc_pr_curves.png", "测试集 ROC 与 PR 曲线（不平衡数据应主看 PR）")
+    story.append(Paragraph(
+        f"按选定阈值，运营需触达 {metrics['contacted']:,} 人（占测试集 {metrics['contacted_ratio']:.1%}），"
+        f"命中真实流失客户 {metrics['hit_churn_users']:,} 人，命中客户的月费 "
+        f"{metrics['tp_monthly_revenue']:,.0f}，占测试集流失收入的 {metrics['revenue_capture']:.1%}。"
+        f"十分位测试显示：最高风险 10% 客户流失率 {lift['流失率'].iloc[0]:.1%}"
+        f"（{lift['提升倍数'].iloc[0]:.2f} 倍提升），前 40% 覆盖 {lift['累计捕获率'].iloc[3]:.1%} 的流失客户。", S["body"]))
+    story += F.add("15_shap_summary.png", "SHAP 全局特征影响：颜色代表特征取值高低")
+    story.append(Paragraph(
+        "模型的可解释性检查与前文业务判断一致：月付合同、在网时长、无在线安全服务、"
+        "光纤网络、无技术支持是最主要的推手，方向均符合常识。"
+        "这既是对模型的验证，也是给业务方的信任基础——如果模型的第一重要特征是一个没人能解释的字段，"
+        "那这个模型不该上线。", S["body"]))
+    story += F.add("17_shap_local.png", "单客户级别的归因示例：一个高流失概率客户的推手与阻力", width=9.6 * cm)
+    story.append(Paragraph(
+        "运营真正会问的不是「模型准不准」，而是「为什么把他排在第一个」。上图就是答案："
+        "月付合同、在网仅 2 个月、月费偏高、无在线安全与技术支持共同推高了风险。"
+        "这类解释能直接写进外呼话术，而不是让客服对着一个分数发愣。", S["body"]))
+    story.append(PageBreak())
+
+    # ---------------- 5 行动方案 ----------------
+    story.append(Paragraph("5　行动方案与投入产出", S["h1"]))
+    story.append(Paragraph("5.1　按风险分档分配预算", S["h2"]))
+    story.append(data_table(
+        rows=[
+            ["高风险", "概率 ≥ 60%", "24 小时内电话外呼 + 主管跟进 + 折扣换约", "60%"],
+            ["中风险", f"{meta['threshold']:.2f}–60%", "短信/推送 + 优惠券 + 引导签年度合约", "30%"],
+            ["低风险", f"< {meta['threshold']:.2f}", "常规维护 + 升级销售，不打扰", "10%"],
+        ],
+        header=["档位", "判定", "动作", "预算"],
+        widths=[2.4 * cm, 3.0 * cm, 8.6 * cm, 1.8 * cm],
+    ))
+    story.append(Spacer(1, 0.4 * cm))
+    story.append(Paragraph("5.2　治本的三件事", S["h2"]))
+    for txt in [
+        "<b>把月付客户往合约里赶。</b>月付流失率是两年合约的 15 倍。哪怕只把 20% 的月付客户"
+        "转成一年合约，结构性流失率下降的幅度也远大于任何一次促销活动。",
+        "<b>新客 30 天内完成一次「价值确认」。</b>装维回访 + 首月账单解释 + 首选增值包试用，"
+        "三件事做完，前 6 个月的流失曲线会明显平缓。",
+        "<b>把电子支票客户推向自动扣款。</b>手动付款客户流失率是自动扣款的 2.7 倍，"
+        "这不是付款方式的技术问题，是承诺强度问题，可用首月立减换取自动扣款签约。",
+    ]:
+        story.append(Paragraph(txt, S["bullet"], bulletText="·"))
+
+    story.append(Paragraph("5.3　投入产出测算（情景假设）", S["h2"]))
+    story.append(Paragraph(
+        f"以测试集口径外推全量：命中流失客户月费 {metrics['tp_monthly_revenue']:,.0f}，"
+        f"年化 {metrics['tp_monthly_revenue'] * 12:,.0f}。若挽留成功率为 30%（行业常见假设，非本数据实测），"
+        f"则年化可挽回约 <b>{metrics['annual_saved_at_30pct'] * 5:,.0f}</b>。"
+        f"假设每次高效触达成本 50 元、触达 {metrics['contacted'] * 5:,} 人，"
+        f"投入约 {metrics['contacted'] * 5 * 50:,.0f} 元，投入产出比约 "
+        f"{(metrics['annual_saved_at_30pct'] * 5) / (metrics['contacted'] * 5 * 50):.1f} 倍。", S["body"]))
+    story.append(Paragraph(
+        "必须强调：这是<b>情景测算</b>，不是承诺。挽留成功率来自行业经验假设，"
+        "本数据集没有任何干预实验（A/B）能验证它。真实落地前应先用小流量实验测量实际挽留率，"
+        "再决定预算规模。", S["quote"]))
+
+    # ---------------- 6 局限 ----------------
+    story.append(Paragraph("6　局限与后续改进", S["h1"]))
+    for txt in [
+        "<b>单期快照，无时间维度。</b>所有结论是关联而非因果，也无法做真正的时间外推验证，"
+        "AUC 0.84 可能偏乐观。",
+        "<b>缺少行为数据。</b>没有登录频次、投诉工单、客服通话记录，解释力存在明显天花板。",
+        "<b>无干预实验。</b>无法估计挽留动作的真实增益，模型只能给风险排序，不能承诺收益。",
+        "<b>样本为美国电信市场公开数据。</b>结论可迁移的是方法论（分层、交叉、排序思维），"
+        "具体数值不可直接套用到其他市场。",
+    ]:
+        story.append(Paragraph(txt, S["bullet"], bulletText="·"))
+
+    story.append(PageBreak())
+    story.append(Paragraph("附录　交付物清单", S["h2"]))
+    rows = [
+        ["原始数据体检", "reports/docs/raw_data_profile.md"],
+        ["数据质量报告", "reports/docs/data_quality_report.md"],
+        ["SQL 分析报告（24 条查询）", "reports/docs/sql_analysis_report.md"],
+        ["EDA 报告（11 张图）", "reports/docs/eda_summary.md"],
+        ["模型评估报告", "reports/docs/model_evaluation_report.md"],
+        ["Power BI 构建手册", "docs/powerbi_build_guide.md"],
+        ["交互系统", "Streamlit 七页应用（src/app）"],
+    ]
+    story.append(data_table(rows, header=["交付物", "路径"], widths=[7.0 * cm, 8.0 * cm]))
+
+    doc.build(story, onFirstPage=footer, onLaterPages=footer)
+    return OUT
+
+
+if __name__ == "__main__":
+    p = build()
+    print(f"[OK] 报告已生成：{p}（{p.stat().st_size / 1024:.0f} KB）")
