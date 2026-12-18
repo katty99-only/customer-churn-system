@@ -192,6 +192,12 @@ def test_demo_script_numbers_reachable(clean_df):
     missing = [f"{k}≈{v:.1%}" for k, v in facts.items() if f"{v * 100:.1f}%" not in demo]
     assert not missing, f"演示脚本里这些数字对不上数据：{missing}"
 
+    # 「覆盖 71%」是月费捕获率的数值，不能当成客户覆盖率写进简历/口播
+    bullets = _read(DOCS / "resume_bullets.md")
+    assert not re.search(r"覆盖\s*约?\s*71%", demo + bullets), \
+        "客户覆盖率写成了 71%——71.4% 是月费捕获率，客户召回是 68.4% / 全量覆盖 71.5%"
+    assert "68.4%" in bullets, "简历要点里应写明测试集客户召回 68.4%"
+
 
 def _collected_test_count() -> int:
     """真实收集到的用例数（含 parametrize 展开），比数 def 可靠。"""
