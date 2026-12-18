@@ -44,7 +44,7 @@ sqlalchemy 2.0.36  pymysql 1.1.1      streamlit 1.40.1
 | 五 | 机器学习流失预测 | ✅ 完成 | 8 组配置交叉验证、`models/churn_model.pkl`、`reports/docs/model_evaluation_report.md`、`notebooks/churn_prediction.ipynb`（已执行） |
 | 六 | Power BI 看板 | ⏳ 部分完成 | ✅ 语义层视图（6 个，已对账）+ DAX 库 + 四页版式手册 + **`powerbi\churn_dashboard.pbix`（382 KB，已导入 churn_clean 30 列，第 1 页 4 张 KPI 卡片图建成）**；✅ KPI 卡"千"缩写问题已定位并给出解法（文本度量值，卡1 实测显示 7,043）；⬜ 卡2~4 换装 + 第 2~4 页视觉对象 → 见 D-10 人工 10 分钟清单 |
 | 七 | Streamlit 交互系统 | ✅ 完成 | 7 页全部通过 AppTest 冒烟测试（8/8），真实 MySQL 数据源 + CSV 兜底；✅ 2026-12-18 增补"运营名单导出"：业务建议页/批量打分页均可导出 Excel 工作簿（风险名单/分层汇总/预算测算/口径说明），另有 CLI `scripts/export_risk_list.py`；✅ 增补"预算—收益测算器"：按边际收益算最优触达量，可调预算/成本/挽留率 |
-| 八 | 业务分析报告（PDF） | ✅ 完成 | `reports/客户流失分析报告.pdf`（9 页，2.1 MB，含 8 张图 / 4 张表，已逐页目视核验） |
+| 八 | 业务分析报告（PDF） | ✅ 完成 | `reports/客户流失分析报告.pdf`（10 页，2.28 MB，含 9 张图 / 5 张表，已逐页目视核验） |
 | 九 | 测试与质量验收 | ✅ 完成 | `tests/`（4 个文件 27 条用例，全绿）、`reports/docs/test_report.md`、`pytest.ini` |
 | 十 | GitHub / 简历 / 作品集 | ✅ 完成 | `README.md`（重写）、`docs/architecture.md`、`docs/resume_bullets.md`、`docs/interview_qa.md`、`docs/demo_script.md`、`reports/figures/00_architecture.png` |
 
@@ -193,7 +193,7 @@ sqlalchemy 2.0.36  pymysql 1.1.1      streamlit 1.40.1
 | 项 | 结果 |
 |---|---|
 | 生成器 | `src/report/build_report.py`（reportlab，命令 `python -m src.report.build_report`） |
-| 产出 | `reports/客户流失分析报告.pdf`，A4 共 **9 页**，2.1 MB，中文雅黑，图表编号 1–8 |
+| 产出 | `reports/客户流失分析报告.pdf`，A4 共 **10 页**（含 10.7 节增补的预算测算），2.28 MB，中文雅黑，图表编号 1–9 |
 | 结构 | 封面 → 执行摘要（四条结论 + 关键指标表）→ 1 数据与口径 → 2 客户结构 → 3 交叉与分群 → 4 预测模型 → 5 行动方案与 ROI → 6 局限 → 附录交付物清单 |
 | 数据一致性 | 正文数字全部来自 `eda_facts.json` / `eval_metrics.json` / `lift_by_decile.csv`，与 SQL、EDA、模型三个环节同源 |
 | 自审修复 | ① 中文两端对齐产生大空隙 → 改左对齐；② 在网时长叙述用了错误的 6 个月分箱（写"7–12 月 38.4%"，实际分箱为 6–11 月 36.5%）→ 按 `tenure_curve` 真实值重写，并补"24–41 个月平台期"这一新洞察；③ A 层与 C 层价值对比写成 3 倍（实际 1.95 倍）→ 改为近 2 倍；④ 图 8 过大导致出现只有一行字的孤儿页 → 缩图并精简文案，现无空页 |

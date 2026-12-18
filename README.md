@@ -1,4 +1,4 @@
-# 客户流失分析及预测系统（Customer Churn Analytics & Prediction）
+﻿# 客户流失分析及预测系统（Customer Churn Analytics & Prediction）
 
 > 电信行业客户流失的端到端项目：**数据清洗 → MySQL 数仓与业务 SQL → EDA 与分群 → 机器学习风险评分 → Streamlit 交互系统 → Power BI 看板 → 分析报告**。
 > 数据为 IBM 官方公开数据集 *Telco Customer Churn*（真实、可追溯），代码与结果全部可复现。
@@ -49,7 +49,7 @@
 | ② 数据加工 | 清洗宽表 7,043×30、17 张 EDA 图、分群结果 | `data/processed/`、`reports/figures/` |
 | ③ 数仓与分析 | MySQL 4 表 + `v_customer_360` + BI 星型层 + 24 条 SQL 结果 | `sql/`、`reports/sql_results/` |
 | ④ 建模预测 | 选型对比表、模型文件、指标 JSON、提升表、Top200 名单 | `models/`、`reports/*.csv` |
-| ⑤ 应用交付 | Streamlit 7 页、Power BI 4 页、PDF 报告 9 页、测试报告 | `src/app/`、`powerbi/`、`reports/` |
+| ⑤ 应用交付 | Streamlit 7 页、Power BI 4 页、PDF 报告 10 页、测试报告 | `src/app/`、`powerbi/`、`reports/` |
 
 ---
 
