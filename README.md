@@ -125,19 +125,21 @@ powershell -File scripts\start_app.ps1
 
 | 交付物 | 路径 | 状态 |
 | --- | --- | --- |
-| 交互式分析系统（7 页） | `src/app/app.py` | ✅ 冒烟 8/8、pytest 52/52 |
+| 交互式分析系统（7 页） | `src/app/app.py` | ✅ 冒烟 8/8、pytest 60/60 |
 | 统一视觉层（设计令牌 + 组件 + 全站样式） | `src/app/ui.py`、`.streamlit/config.toml` | ✅ 七页三视口 0 横向溢出、0 控制台错误 |
 | UI 自动化回归与截图 | `scripts/ui_qa.py`、`scripts/ui_shot.py`、`reports/ui_preview/` | ✅ `python -m scripts.ui_qa` / `ui_shot` |
 | PDF 分析报告（10 页，含预算—收益测算） | `reports/客户流失分析报告.pdf` | ✅ |
 | MySQL 数仓 + 业务 SQL | `sql/`、`reports/sql_results/` | ✅ 24 条全跑通 |
 | 模型与解释 | `models/`、`reports/figures/1*.png` | ✅ |
-| Power BI 看板（4 页） | `powerbi/churn_dashboard.pbix` | 🟡 第 1 页 4 张 KPI 卡已建，其余页按 `docs/powerbi_build_guide.md` 收尾 |
-| 自动化测试 | `tests/`、`reports/docs/test_report.md` | ✅ 52/52 |
+| 单客户 SHAP 归因（固定背景 + 按原始特征聚合） | `src/app/explain.py` | ✅ 同客户单独算与混批算差 0.0，可加性误差 3.5e-08 |
+| Power BI 看板（4 页） | `powerbi/churn_dashboard.pbix`、`powerbi/churn_dashboard_4pages.pbit`、`reports/powerbi/` | ✅ 33 个视觉对象 / 25 个度量，pbix + pbit + PDF + 4 张 PNG |
+| 自动化测试 | `tests/`、`reports/docs/test_report.md` | ✅ 60/60 |
 | 一键回归体检（数据→测试→应用→产物） | `scripts/verify_all.py`、`reports/docs/verification_report.md` | ✅ 约 55 秒出结论，失败会写明原因 |
 | 指标口径字典（全站唯一数字来源，脚本生成） | `docs/metrics_dictionary.md`、`scripts/build_metrics_dictionary.py` | ✅ `python -m scripts.build_metrics_dictionary --check` 校验一致性 |
 | 运营名单导出（CSV + Excel 工作簿） | `src/app/exports.py`、`scripts/export_risk_list.py`、`reports/risk_list/` | ✅ 全量 7,043 人，含优先级/金额/动作/预算测算/口径说明 |
 | 预算—收益测算器（边际收益定触达量） | `src/app/roi.py`、业务建议页第五节 | ✅ 可调预算/成本/挽留率，输出建议触达量与 ROI |
 | 面试材料 | `docs/interview_qa.md`、`docs/resume_bullets.md`、`docs/demo_script.md` | ✅ |
+| 演示视频（2 分 58 秒，含旁白） | `reports/demo/客户流失分析系统_演示视频.mp4`、`docs/demo_video.md` | ✅ `python -m scripts.build_demo_video` 可重出 |
 
 ---
 

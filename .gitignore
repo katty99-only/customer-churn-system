@@ -26,3 +26,6 @@ desktop.ini
 # Power BI 本地缓存（二进制，可重新生成；PBIP 的文本定义照常入库）
 powerbi/pbip/*/.pbi/cache.abf
 powerbi/**/*.pbix.lock
+
+# 演示视频中间产物（帧与分段，可由 scripts/build_demo_video.py 重出）
+reports/demo/.build/

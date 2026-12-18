@@ -1,0 +1,97 @@
+{
+  "total_sec": 178.29,
+  "lead": 0.45,
+  "tail": 1.45,
+  "scenes": [
+    {
+      "frame": "f01",
+      "audio": "vo/s01.mp3",
+      "title": "01 开场",
+      "caption": "7,043 条客户记录 · 三个问题：谁在流失、值多少钱、先救谁",
+      "audio_sec": 11.12,
+      "start": 0.0,
+      "duration": 13.02
+    },
+    {
+      "frame": "f02",
+      "audio": "vo/s02.mp3",
+      "title": "02 数据概览",
+      "caption": "整体流失率 26.54% · 月付 42.7% vs 两年合约 2.8%",
+      "audio_sec": 18.28,
+      "start": 13.02,
+      "duration": 20.18
+    },
+    {
+      "frame": "f03",
+      "audio": "vo/s03.mp3",
+      "title": "03 流失分析",
+      "caption": "0–6 月新客 52.9% · 光纤 41.9% · 电子支票 45.3%",
+      "audio_sec": 21.84,
+      "start": 33.2,
+      "duration": 23.74
+    },
+    {
+      "frame": "f04",
+      "audio": "vo/s04.mp3",
+      "title": "04 客户分群",
+      "caption": "A 层 1,648 人 · 流失率 14.75% · 却占累计消费 59.95%",
+      "audio_sec": 11.52,
+      "start": 56.94,
+      "duration": 13.42
+    },
+    {
+      "frame": "f05",
+      "audio": "vo/s05.mp3",
+      "title": "05 单客户打分",
+      "caption": "GradientBoosting · 阈值 0.369 · ROC 0.843 · SHAP 本地归因",
+      "audio_sec": 20.2,
+      "start": 70.36,
+      "duration": 22.1
+    },
+    {
+      "frame": "f06",
+      "audio": "vo/s05b.mp3",
+      "title": "06 风险名单带主因",
+      "caption": "7,043 行全量打分 12 秒 · 每行一句人话主因",
+      "audio_sec": 11.67,
+      "start": 92.46,
+      "duration": 13.57
+    },
+    {
+      "frame": "f07",
+      "audio": "vo/s06.mp3",
+      "title": "07 业务建议",
+      "caption": "0.37 阈值：触达 2,150 人 · 命中率 62.1% · 覆盖 71.5% · ROI 2.79",
+      "audio_sec": 24.2,
+      "start": 106.03,
+      "duration": 26.1
+    },
+    {
+      "frame": "f08",
+      "audio": "vo/s07.mp3",
+      "title": "08 模型评估",
+      "caption": "精确率 56.6% · 召回 68.5% · 特异度 81.1% · 测试集只评一次",
+      "audio_sec": 14.09,
+      "start": 132.13,
+      "duration": 15.99
+    },
+    {
+      "frame": "f09",
+      "audio": "vo/s08.mp3",
+      "title": "09 Power BI 看板",
+      "caption": "四页 · 33 个视觉对象 · 25 个度量，与 SQL 语义层同源",
+      "audio_sec": 13.07,
+      "start": 148.12,
+      "duration": 14.97
+    },
+    {
+      "frame": "f10",
+      "audio": "vo/s09.mp3",
+      "title": "10 工程与边界",
+      "caption": "8 层架构 · 60 条自动化测试 · 一键复跑 · 边界写在 README 里",
+      "audio_sec": 13.3,
+      "start": 163.09,
+      "duration": 15.2
+    }
+  ]
+}
