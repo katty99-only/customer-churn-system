@@ -418,6 +418,16 @@ sqlalchemy 2.0.36  pymysql 1.1.1      streamlit 1.40.1
 
 验证：`pytest tests` **46 passed / 0 failed（38.11s）**；`scripts/smoke_test_app.py` 8/8（退出码 0）；应用重启后 `_stcore/health` 返回 ok。
 
+### 10.12 Power BI 施工物可执行化（2026-12-18，本轮新增）
+
+| 项 | 内容 |
+|---|---|
+| 问题 | 施工单里的 `价值分层` DAX 只躺在 markdown 里，做第 2 页要边看文档边手打，容易打错列名或阈值 |
+| 处理 | `powerbi/measures.dax` 末尾追加：`价值分层` 计算列（阈值 1500/4000，先判 A 再判 B，避免 4000 整重复计入）+ 三个该页专用度量（`各层流失率` / `各层累计消费占比` / `各层月费占比`），标签与施工单统一为 `A-高价值 / B-中价值 / C-低价值` |
+| 施工单 | 计算列小节加一行指引：直接复制 `measures.dax` 末尾那段，列名必须叫 `价值分层` |
+| 顺带修 | `src/app/views.py` 两处 `pivot_table` 显式写 `observed=False`（分类列交叉要保留空组合），消掉 pandas 2.2 的 FutureWarning，行为不变 |
+| 验证 | UI 回归 `python -m scripts.ui_qa`：七页 × 三视口 **控制台错误 0、横向溢出 0**；截图全量重出（8 张，19:12~19:17）；`pytest` 46 passed 复跑通过 |
+
 ### 10.5 下一步（可选，非阻塞）
 
 1. Power BI 第 1 页 KPI 卡换装（人工 10 分钟，手册第七节）→ 第 2~4 页视觉对象。
