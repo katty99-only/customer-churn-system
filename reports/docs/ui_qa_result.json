@@ -42,8 +42,15 @@
         },
         "390x844": {
           "overflow": 0,
-          "wideCount": 0,
-          "wideSample": [],
+          "wideCount": 30,
+          "wideSample": [
+            "TABLE",
+            "THEAD",
+            "TR",
+            "TH",
+            "TH",
+            "TBODY"
+          ],
           "title": "客户流失分析及预测系统",
           "kpiCards": 3,
           "sections": 1,
@@ -415,10 +422,14 @@
         },
         "390x844": {
           "overflow": 0,
-          "wideCount": 2,
+          "wideCount": 17,
           "wideSample": [
-            "[object SVGAnimatedString]",
-            "[object SVGAnimatedString]"
+            "TABLE",
+            "THEAD",
+            "TR",
+            "TH",
+            "TH",
+            "TBODY"
           ],
           "title": "业务建议",
           "kpiCards": 4,
